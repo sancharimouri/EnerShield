@@ -349,9 +349,10 @@ def sustained_onset(on, frac=0.8):
     return next((i for i in range(len(on)) if on[i] and after[i] / (len(on) - i) >= frac), None)
 
 
-def evaluate_ims(run):
-    """Run-to-failure: learn on the first 15 % of life, set the threshold on the next 15 %, score the rest."""
-    test, bearing, failure = IMS_RUNS[run]
+def ims_events(run):
+    """Run-to-failure: learn on the first 15 % of life, set the threshold on the next 15 %, score the rest.
+    Returns the Risks (stamped with each file's time), hours_before_failure(i) and the bearing's life in hours."""
+    test, bearing, _ = IMS_RUNS[run]
     ts, X = load_ims(test, bearing)
     W = [to_12k(np.asarray(x, np.float64), IMS_FS) for x in X]
     a, b = int(len(W) * 0.15), int(len(W) * 0.30)
@@ -359,12 +360,18 @@ def evaluate_ims(run):
     g = MachineGuard(layout={"zones": [{"id": "rig", "assets": [{"id": "bearing", "kind": "bearing", "rpm": 2000,
                                                                 "bearing": IMS_BEARING}]}]},
                      baselines={("rig", "bearing"): fit})
-    ev = [g.window("rig", "bearing", "vib-1", w, i) for i, w in enumerate(W[b:])]
+    secs = ts.astype("datetime64[s]").astype(np.int64)
+    ev = [g.window("rig", "bearing", "vib-1", w, float(secs[b + i])) for i, w in enumerate(W[b:])]
+    hours = lambda i: float((ts[-1] - ts[b + i]) / np.timedelta64(1, "h"))   # noqa: E731
+    return ev, hours, float((ts[-1] - ts[0]) / np.timedelta64(1, "h"))
+
+
+def evaluate_ims(run):
+    ev, hours, life = ims_events(run)
     on = [e.score >= 0.5 for e in ev]
     onset = sustained_onset(on)
-    hours = lambda i: float((ts[-1] - ts[b + i]) / np.timedelta64(1, "h"))   # noqa: E731
     named = next((i for i, e in enumerate(ev) if e.hazard == "bearing_fault" and e.score >= 0.5), None)
-    return {"failure": failure, "life_hours": round(float((ts[-1] - ts[0]) / np.timedelta64(1, "h")), 1),
+    return {"failure": IMS_RUNS[run][2], "life_hours": round(life, 1),
             "sustained_alarm_hours_before_failure": None if onset is None else round(hours(onset), 1),
             "first_alarm_hours_before_failure": None if not any(on) else round(hours(on.index(True)), 1),
             "first_named_bearing_fault_hours_before_failure": None if named is None else round(hours(named), 1)}

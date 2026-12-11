@@ -54,10 +54,16 @@ class Risk:
 class Alert:
     zone: str
     level: str                         # LEVELS or "unknown"
-    score: float
     ts: float
+    alert_id: str = ""                 # one id per alarm, from raised to cleared
+    state: str = "updated"             # raised, updated, cleared or unknown
+    risk: int = 0                      # likelihood x zone severity, 1-25 (5x5 risk matrix)
+    hazard: str | None = None
+    asset: str | None = None
+    message: str = ""
     causes: list[dict] = field(default_factory=list)   # the Risks behind the level, strongest first
-    escalation: str | None = None      # name of the cross-hazard rule that raised it, if any
+    escalation: dict | None = None     # {"rule", "because", "also"}: a cross-hazard rule made it critical
+    no_data_from: list[str] = field(default_factory=list)   # "guard/asset/sensor" that went silent
 
     @property
     def topic(self):

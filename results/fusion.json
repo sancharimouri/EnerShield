@@ -1,0 +1,40 @@
+{
+  "ims_alarm_hygiene": {
+    "t2_b1": {
+      "failure": "outer race",
+      "alert_raises": 1,
+      "premature_raises": 0,
+      "machineguard_premature_episodes": 0,
+      "first_alert_hours_before_failure": 74.7,
+      "machineguard_sustained_onset_hours_before_failure": 74.8,
+      "time_in_alert_after_onset": 0.998
+    },
+    "t1_b3": {
+      "failure": "inner race",
+      "alert_raises": 8,
+      "premature_raises": 4,
+      "machineguard_premature_episodes": 11,
+      "first_alert_hours_before_failure": 253.2,
+      "machineguard_sustained_onset_hours_before_failure": 81.2,
+      "time_in_alert_after_onset": 0.914
+    },
+    "t1_b4": {
+      "failure": "roller",
+      "alert_raises": 1,
+      "premature_raises": 0,
+      "machineguard_premature_episodes": 0,
+      "first_alert_hours_before_failure": 158.3,
+      "machineguard_sustained_onset_hours_before_failure": 158.5,
+      "time_in_alert_after_onset": 0.999
+    },
+    "t3_b3": {
+      "failure": "outer race",
+      "alert_raises": 7,
+      "premature_raises": 7,
+      "machineguard_premature_episodes": 39,
+      "first_alert_hours_before_failure": 314.8,
+      "machineguard_sustained_onset_hours_before_failure": 131.2,
+      "time_in_alert_after_onset": 1.0
+    }
+  }
+}
