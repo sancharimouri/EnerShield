@@ -1,0 +1,68 @@
+{
+  "literature_voltage_seed_2028": {
+    "normal": {
+      "n": 200,
+      "rate": 1.0
+    },
+    "sag": {
+      "n": 200,
+      "rate": 1.0
+    },
+    "swell": {
+      "n": 200,
+      "rate": 0.98
+    },
+    "interruption": {
+      "n": 200,
+      "rate": 0.905
+    },
+    "harmonics": {
+      "n": 200,
+      "rate": 1.0
+    },
+    "flicker": {
+      "n": 200,
+      "rate": 0.985
+    },
+    "osc_transient": {
+      "n": 200,
+      "rate": 0.9
+    },
+    "flicker_iec": {
+      "n": 200,
+      "rate": 0.905
+    }
+  },
+  "own_simulator_current": {
+    "load:short_circuit": {
+      "n": 10,
+      "expected": "short_circuit",
+      "rate": 1.0
+    },
+    "load:arc": {
+      "n": 10,
+      "expected": "arc_fault",
+      "rate": 1.0
+    },
+    "load:leakage": {
+      "n": 10,
+      "expected": "earth_leakage",
+      "rate": 1.0
+    },
+    "load:overload": {
+      "n": 10,
+      "expected": "electrical_overload",
+      "rate": 1.0
+    },
+    "load:inrush": {
+      "n": 10,
+      "expected": "nothing raised",
+      "rate": 1.0
+    },
+    "long motor start": {
+      "n": 10,
+      "expected": "nothing raised",
+      "rate": 1.0
+    }
+  }
+}

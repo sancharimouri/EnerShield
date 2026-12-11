@@ -16,3 +16,16 @@ def test_machineguard_winding_temperature():
     g = MachineGuard(baselines={})
     risk = lambda c: g.ingest(Reading("assembly-line", "motor-1", "temp-1", "temperature", "degC", 0, value=c))  # noqa: E731
     assert risk(70).score < 0.5 <= risk(130).score < risk(155).score == 1.0
+
+
+
+
+def test_electroguard_sag_and_clean_supply():
+    import numpy as np
+    from enershield.electroguard import PANEL, ElectroGuard, literature_signal, stream
+    flags = lambda seconds: {h for found in seconds for h, s, _ in found if s >= 0.5}   # noqa: E731
+    rng = np.random.default_rng(0)
+    assert not flags(stream(ElectroGuard(PANEL), literature_signal("normal", rng, 10_000, 50, 3, {}), rng, 40, 50))
+    t = np.arange(30_000) / 10_000
+    sag = np.sin(2 * np.pi * 50 * t) * np.where((t > 1.3) & (t < 1.4), 0.5, 1.0)
+    assert "voltage_sag" in flags(stream(ElectroGuard(PANEL), sag, rng, 40, 50))
