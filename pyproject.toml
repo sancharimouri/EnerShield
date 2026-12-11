@@ -1,0 +1,14 @@
+[project]
+name = "enershield"
+version = "0.1.0"
+description = "AI safety guards for Indian factories: machines, power, air, boilers and workers, on one live digital twin"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2",
+    "paho-mqtt>=2.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
