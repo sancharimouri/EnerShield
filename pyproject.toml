@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "cyberwave>=0.7.6",
     "numpy>=2",
     "paho-mqtt>=2.1",
     "scikit-learn>=1.10.0",
