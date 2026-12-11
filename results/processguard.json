@@ -1,0 +1,47 @@
+{
+  "feedwater_loss": {
+    "median_first_alarm_s": 90,
+    "median_plain_alarm_s": 349,
+    "median_hard_limit_s": 587,
+    "median_warning_before_limit_s": 490
+  },
+  "pressure_creep 0.1 bar/min": {
+    "median_first_alarm_s": 235,
+    "median_plain_alarm_s": 422,
+    "median_hard_limit_s": 904,
+    "median_warning_before_limit_s": 669
+  },
+  "pressure_creep 0.3 bar/min": {
+    "median_first_alarm_s": 53,
+    "median_plain_alarm_s": 142,
+    "median_hard_limit_s": 304,
+    "median_warning_before_limit_s": 250
+  },
+  "pressure_creep 1.0 bar/min": {
+    "median_first_alarm_s": 31,
+    "median_plain_alarm_s": 43,
+    "median_hard_limit_s": 94,
+    "median_warning_before_limit_s": 63
+  },
+  "frozen_level_gauge + feedwater_loss": {
+    "median_flagged_s": 119,
+    "runs_flagged": "5/5",
+    "plain_alarm_fired": "0/5"
+  },
+  "stuck_pressure_transmitter + creep 0.3": {
+    "median_disagree_s": 205,
+    "median_first_alarm_s": 205,
+    "runs_alarmed": "5/5",
+    "plain_alarm_fired": "0/5"
+  },
+  "load_steps_20min_x5 (not faults): alarm events": {
+    "load_rise 0.2": 0,
+    "load_rise 0.4": 0,
+    "load_drop 0.2": 0,
+    "load_drop 0.4": 0
+  },
+  "healthy_4h_x5": {
+    "alarm_events": 0,
+    "limit_events": 0
+  }
+}

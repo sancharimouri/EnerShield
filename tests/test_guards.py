@@ -38,3 +38,13 @@ def test_airguard_leak_alarms_then_hits_the_hard_limit():
     r = scenario("air:solvent_leak", {"pct_lel": 50}, 400, 0, None)
     assert r["first_alarm_s"] < r["first_limit_s"] < 400
     assert scenario(None, {}, 600, 0, None)["alarm_events"] == 0
+
+
+
+
+def test_processguard_warns_before_the_plain_alarm_and_flags_a_frozen_gauge():
+    from enershield.processguard import scenario
+    r = scenario(["boiler:feedwater_loss"], 700, 0)
+    assert r["first_alarm_s"] < r["plain_alarm_s"] < r["limit_s"]
+    r = scenario(["boiler:level_stuck", "boiler:feedwater_loss"], 200, 0)
+    assert r["frozen_s"] is not None and r["plain_alarm_s"] is None
