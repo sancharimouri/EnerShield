@@ -29,3 +29,12 @@ def test_electroguard_sag_and_clean_supply():
     t = np.arange(30_000) / 10_000
     sag = np.sin(2 * np.pi * 50 * t) * np.where((t > 1.3) & (t < 1.4), 0.5, 1.0)
     assert "voltage_sag" in flags(stream(ElectroGuard(PANEL), sag, rng, 40, 50))
+
+
+
+
+def test_airguard_leak_alarms_then_hits_the_hard_limit():
+    from enershield.airguard import scenario
+    r = scenario("air:solvent_leak", {"pct_lel": 50}, 400, 0, None)
+    assert r["first_alarm_s"] < r["first_limit_s"] < 400
+    assert scenario(None, {}, 600, 0, None)["alarm_events"] == 0

@@ -1,0 +1,98 @@
+{
+  "healthy_2h_x5": {
+    "alarm_events": 0,
+    "limit_events": 0
+  },
+  "faults": {
+    "air:solvent_leak 12 pct_lel": {
+      "median_first_alarm_s": 531,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:solvent_leak 25 pct_lel": {
+      "median_first_alarm_s": 158,
+      "median_first_limit_s": 485,
+      "seeds_alarmed": "5/5"
+    },
+    "air:solvent_leak 50 pct_lel": {
+      "median_first_alarm_s": 71,
+      "median_first_limit_s": 158,
+      "seeds_alarmed": "5/5"
+    },
+    "air:co_buildup 80 ppm": {
+      "median_first_alarm_s": 280,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:co_buildup 300 ppm": {
+      "median_first_alarm_s": 57,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:co_buildup 800 ppm": {
+      "median_first_alarm_s": 23,
+      "median_first_limit_s": 721,
+      "seeds_alarmed": "5/5"
+    },
+    "air:h2s_release 12 ppm": {
+      "median_first_alarm_s": 526,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:h2s_release 25 ppm": {
+      "median_first_alarm_s": 158,
+      "median_first_limit_s": 820,
+      "seeds_alarmed": "5/5"
+    },
+    "air:h2s_release 60 ppm": {
+      "median_first_alarm_s": 59,
+      "median_first_limit_s": 460,
+      "seeds_alarmed": "5/5"
+    },
+    "air:o2_depletion 19.8 pct": {
+      "median_first_alarm_s": null,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "0/5"
+    },
+    "air:o2_depletion 19.0 pct": {
+      "median_first_alarm_s": 397,
+      "median_first_limit_s": 398,
+      "seeds_alarmed": "5/5"
+    },
+    "air:o2_depletion 17.0 pct": {
+      "median_first_alarm_s": 138,
+      "median_first_limit_s": 138,
+      "seeds_alarmed": "5/5"
+    },
+    "air:smoke 300 ug_m3": {
+      "median_first_alarm_s": 225,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:smoke 800 ug_m3": {
+      "median_first_alarm_s": 67,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:smoke 2000 ug_m3": {
+      "median_first_alarm_s": 28,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:heat 33 deg_c": {
+      "median_first_alarm_s": 94,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:heat 36 deg_c": {
+      "median_first_alarm_s": 73,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    },
+    "air:heat 40 deg_c": {
+      "median_first_alarm_s": 55,
+      "median_first_limit_s": null,
+      "seeds_alarmed": "5/5"
+    }
+  }
+}
