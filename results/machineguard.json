@@ -1,0 +1,70 @@
+{
+  "cwru": {
+    "healthy_windows": 10,
+    "healthy_alarm_rate": 0.0,
+    "faults": {
+      "inner_race_007": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      },
+      "inner_race_014": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      },
+      "inner_race_021": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      },
+      "ball_007": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 0.3333333333333333
+      },
+      "ball_014": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 0.0
+      },
+      "ball_021": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      },
+      "outer_race_007": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      },
+      "outer_race_021": {
+        "seconds_to_alarm": 3,
+        "named_bearing_fault_rate": 1.0
+      }
+    }
+  },
+  "ims": {
+    "t2_b1": {
+      "failure": "outer race",
+      "life_hours": 163.8,
+      "sustained_alarm_hours_before_failure": 74.8,
+      "first_alarm_hours_before_failure": 74.8,
+      "first_named_bearing_fault_hours_before_failure": 74.8
+    },
+    "t1_b3": {
+      "failure": "inner race",
+      "life_hours": 827.6,
+      "sustained_alarm_hours_before_failure": 81.2,
+      "first_alarm_hours_before_failure": 260.9,
+      "first_named_bearing_fault_hours_before_failure": 69.0
+    },
+    "t1_b4": {
+      "failure": "roller",
+      "life_hours": 827.6,
+      "sustained_alarm_hours_before_failure": 158.5,
+      "first_alarm_hours_before_failure": 158.5,
+      "first_named_bearing_fault_hours_before_failure": 116.9
+    },
+    "t3_b3": {
+      "failure": "outer race",
+      "life_hours": 1073.3,
+      "sustained_alarm_hours_before_failure": 131.2,
+      "first_alarm_hours_before_failure": 328.7,
+      "first_named_bearing_fault_hours_before_failure": 42.2
+    }
+  }
+}

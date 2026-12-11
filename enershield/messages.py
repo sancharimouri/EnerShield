@@ -1,7 +1,7 @@
 """Message formats and MQTT topics shared by every part of EnerShield.
 
     plant/{zone}/{asset}/{sensor}   Reading   one sensor value, or a short waveform
-    risk/{guard}/{zone}/{asset}     Risk      one Guard's opinion of one machine (or "zone" for the whole room)
+    risk/{guard}/{zone}/{asset}/{sensor}  Risk  one Guard's opinion of one machine, from one sensor (or channel)
     alert/{zone}                    Alert     the zone's risk level, retained so a new screen sees it at once
     sim/cmd                         dict      fault injection for the simulator
 
@@ -37,6 +37,7 @@ class Risk:
     guard: str
     zone: str
     asset: str
+    sensor: str                        # the sensor (or channel) this opinion comes from: one view per sensor
     hazard: str                        # bearing_fault, gas_leak, fall, ...
     score: float                       # 0 = fine, 1 = certain danger now
     confidence: float                  # how much the Guard trusts its own score
@@ -46,7 +47,7 @@ class Risk:
 
     @property
     def topic(self):
-        return f"risk/{self.guard}/{self.zone}/{self.asset}"
+        return f"risk/{self.guard}/{self.zone}/{self.asset}/{self.sensor}"
 
 
 @dataclass
