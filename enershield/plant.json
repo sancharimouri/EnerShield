@@ -1,0 +1,90 @@
+{
+  "name": "Demo MSME plant",
+  "zones": [
+    {
+      "id": "boiler-house", "name": "Boiler House", "severity": 5, "adjacent": ["solvent-store"],
+      "x": 0, "y": 0, "w": 20, "h": 15,
+      "assets": [
+        {
+          "id": "boiler-1", "name": "Boiler 1", "kind": "boiler", "x": 5, "y": 8.25,
+          "boiler": {"working_bar": 10.5, "safety_valve_bar": 12.0, "normal_pct": 62, "low_low_pct": 25},
+          "sensors": [
+            {"id": "pressure-1", "type": "pressure"},
+            {"id": "level-1", "type": "level"},
+            {"id": "temp-1", "type": "temperature"}
+          ]
+        },
+        {
+          "id": "pump-3", "name": "Feed Water Pump 3", "kind": "pump", "x": 15, "y": 8.25,
+          "sensors": [
+            {"id": "vib-1", "type": "vibration"},
+            {"id": "current-1", "type": "current"},
+            {"id": "flow-1", "type": "flow"}
+          ]
+        }
+      ],
+      "cameras": [
+        {"id": "cam-4", "name": "Boiler floor camera", "x": 10, "y": 1, "fps": 2, "source": "data/video/fall.mp4"}
+      ]
+    },
+    {
+      "id": "solvent-store", "name": "Solvent Store", "severity": 5, "adjacent": ["boiler-house", "assembly-line"],
+      "x": 20, "y": 0, "w": 10, "h": 15,
+      "assets": [
+        {
+          "id": "air-node-1", "name": "Air monitor", "kind": "air_monitor", "x": 25, "y": 7.5,
+          "sensors": [
+            {"id": "flammable-1", "type": "flammable"},
+            {"id": "co-1", "type": "co"},
+            {"id": "h2s-1", "type": "h2s"},
+            {"id": "oxygen-1", "type": "oxygen"},
+            {"id": "gas-raw-1", "type": "gas_raw"},
+            {"id": "pm25-1", "type": "pm25"},
+            {"id": "temp-1", "type": "temperature"},
+            {"id": "humidity-1", "type": "humidity"}
+          ]
+        }
+      ],
+      "cameras": []
+    },
+    {
+      "id": "assembly-line", "name": "Assembly Line", "severity": 3, "adjacent": ["solvent-store", "electrical-panel-room"],
+      "x": 0, "y": 15, "w": 30, "h": 20,
+      "assets": [
+        {
+          "id": "motor-1", "name": "Conveyor motor 1", "kind": "motor", "x": 15, "y": 26,
+          "rpm": 1797, "bearing": {"bpfi": 5.4152, "bpfo": 3.5848, "bsf": 2.357, "ftf": 0.39828},
+          "sensors": [
+            {"id": "vib-1", "type": "vibration"},
+            {"id": "current-1", "type": "current"},
+            {"id": "temp-1", "type": "temperature"},
+            {"id": "run-1", "type": "run_state"}
+          ]
+        }
+      ],
+      "cameras": [
+        {"id": "cam-2", "name": "Packing line camera", "x": 5, "y": 33.5, "fps": 2, "source": "data/video/packing-line.mp4",
+         "armed_by": "run-1", "danger_zones": [[[0.2, 0.6], [1.0, 0.6], [1.0, 0.91], [0.2, 0.91]]]},
+        {"id": "cam-3", "name": "Conveyor end camera", "x": 25, "y": 33.5, "fps": 2, "source": "data/video/zone-walk.mp4",
+         "armed_by": "run-1", "danger_zones": [[[0.1, 0.17], [0.89, 0.4], [0.89, 0.62], [0.1, 0.5]]]}
+      ]
+    },
+    {
+      "id": "electrical-panel-room", "name": "Electrical Panel Room", "severity": 4, "adjacent": ["assembly-line"],
+      "x": 30, "y": 15, "w": 10, "h": 20,
+      "assets": [
+        {
+          "id": "panel-2", "name": "Distribution panel 2", "kind": "panel", "x": 35, "y": 25,
+          "nominal_voltage_v": 230, "line_hz": 50, "rated_current_a": 63,
+          "sensors": [
+            {"id": "voltage-1", "type": "voltage_waveform"},
+            {"id": "current-1", "type": "current_waveform"},
+            {"id": "temp-1", "type": "temperature"},
+            {"id": "residual-1", "type": "residual_current"}
+          ]
+        }
+      ],
+      "cameras": []
+    }
+  ]
+}
