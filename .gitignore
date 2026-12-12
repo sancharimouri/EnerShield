@@ -8,3 +8,4 @@ logs/
 reports/
 operators.json
 layouts/
+node_modules/
