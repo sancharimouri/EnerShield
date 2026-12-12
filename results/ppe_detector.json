@@ -1,0 +1,35 @@
+{
+  "model": "RF-DETR Small (rfdetr 1.12.1)",
+  "checkpoint": "checkpoint_best_total.pth",
+  "test_set": "SH17 official val list, never used for training or picking the epoch",
+  "n_test_images": 1620,
+  "metrics": {
+    "test/loss": 4.437510013580322,
+    "test/mAP_50_95": 0.45940589904785156,
+    "test/mAP_50": 0.6895188689231873,
+    "test/mAP_75": 0.4986414313316345,
+    "test/mAR": 0.6329393982887268,
+    "test/F1": 0.6990116834640503,
+    "test/precision": 0.7852404713630676,
+    "test/recall": 0.6416052579879761
+  },
+  "per_class_ap50": {
+    "person": 0.9233616719335234,
+    "ear": 0.7811489159156346,
+    "ear-mufs": 0.5434790665071438,
+    "face": 0.9326006197311763,
+    "face-guard": 0.45491922996057277,
+    "face-mask": 0.7200360503912577,
+    "foot": 0.3597998574890757,
+    "tool": 0.4992246470935519,
+    "glasses": 0.7704623176616859,
+    "gloves": 0.6568654141818625,
+    "helmet": 0.7543322756546468,
+    "hands": 0.8697543697179245,
+    "head": 0.9146280940625406,
+    "medical-suit": 0.5463084579963486,
+    "shoes": 0.7219250496172984,
+    "safety-suit": 0.46318626500471094,
+    "safety-vest": 0.4896601803291271
+  }
+}

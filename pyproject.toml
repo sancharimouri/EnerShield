@@ -7,7 +7,10 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "cyberwave>=0.7.6",
+    "mediapipe==1.2.3",
     "numpy>=2",
+    "onnxruntime>=1.32.0",
+    "opencv-python-headless>=5.1.0.95",
     "paho-mqtt>=2.1",
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
