@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111b">
+<title>Plant twin 3D</title>
+<!-- local copies (vendor/README.md): an offline control room has no CDN -->
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="factory.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module" src="factory.js"></script>
+</head>
+<body>
+<div id="stage" aria-label="3D model of the plant. Zones glow in their alarm colour; grey means normal." role="img"></div>
+
+<header class="topbar">
+  <a class="logo" href="home/" title="EnerShield home">
+    <img src="logo.svg" alt="" width="26" height="26">
+    <span>EnerShield</span>
+  </a>
+  <h1 id="plant-name">Plant</h1>
+  <span class="tag">3D live twin</span>
+  <div class="health">
+    <span id="conn" class="health__item"><i></i><span>Connecting to broker</span></span>
+    <span id="fusion" class="health__item"><i></i><span>Fusion: no data</span></span>
+    <span id="guards" class="health__item"><i></i><span>Guards: none reporting</span></span>
+  </div>
+  <div class="tb-right">
+    <time id="clock" class="clock"></time>
+    <button class="pill" id="vg-open" type="button">Video guide</button>
+    <a class="pill" id="open-2d" href="index.html">Open the SOC</a>
+    <button id="sound" class="pill sound" type="button" aria-pressed="false">Sound: off</button>
+    <button id="lang" class="pill lang" lang="hi" type="button">हिंदी</button>
+  </div>
+</header>
+
+<!-- the only live region: zone level changes and lost connections, nothing that ticks -->
+<p id="announce" class="sr-only" aria-live="polite"></p>
+
+<aside class="side">
+<nav class="zones" aria-label="Zones">
+  <h2>Zones</h2>
+  <ul id="zone-list"></ul>
+  <div class="legend" aria-hidden="true">
+    <span><i></i>Normal</span><span><i data-level="advisory"></i>Advisory</span><span><i data-level="warning"></i>Warning</span>
+    <span><i data-level="critical"></i>Critical</span><span><i data-level="unknown"></i>No data</span>
+  </div>
+</nav>
+<section class="log" aria-label="Recent alerts">
+  <h2>Alert log</h2>
+  <ol id="log"></ol>
+</section>
+</aside>
+
+<aside id="panel" class="panel hud" aria-label="Details" hidden>
+  <button id="panel-close" class="panel__close" aria-label="Close details">×</button>
+  <div id="panel-body"></div>
+  <div id="panel-actions"></div>
+  <div id="panel-operator"></div>
+</aside>
+
+<div class="views">
+  <div class="seg" id="view-group" role="group" aria-label="Camera">
+    <button aria-pressed="true" data-view="orbit">Orbit</button>
+    <button aria-pressed="false" data-view="walk" id="walk-btn">Walk</button>
+    <button aria-pressed="false" data-view="plan">Plan</button>
+  </div>
+  <button id="next-alarm" class="ghost" disabled>Go to next alarm</button>
+  <div id="extras" class="extras" role="group" aria-label="Explore"></div>
+</div>
+
+<div id="caption" class="caption hud" role="status" hidden></div>
+
+<div id="replay" class="replaybar hud" hidden>
+  <button type="button" id="replay-play" class="ghost">Pause</button>
+  <input type="range" id="replay-pos" min="0" max="1000" value="0" aria-label="Replay position">
+  <span id="replay-time" class="replay-time"></span>
+  <button type="button" id="replay-exit" class="ghost">Exit replay</button>
+</div>
+
+<section id="whatif" class="whatif hud" aria-labelledby="wi-h" hidden>
+  <button type="button" id="wi-close" class="panel__close" aria-label="Close">×</button>
+  <h2 id="wi-h">What-if</h2>
+  <p class="hint">Send a fault to a <b>simulated</b> sensor and watch the Guards, fusion and the plant react. Demo only, never plant data.</p>
+  <label>Machine and sensor <select id="wi-target"></select></label>
+  <label>Fault <select id="wi-fault"></select></label>
+  <div class="wi-buttons"><button type="button" id="wi-send">Inject fault</button><button type="button" id="wi-clear" class="ghost">Clear</button></div>
+  <p id="wi-out" class="hint" role="status"></p>
+</section>
+
+<section id="video-guide" class="vguide" aria-labelledby="vg-title" hidden>
+  <div class="vguide__box hud">
+    <button type="button" id="vg-close" class="panel__close" aria-label="Close the video guide">×</button>
+    <h2 id="vg-title">Video guide</h2>
+    <button type="button" id="vg-play" class="vguide__player" aria-label="Watch the video guide on YouTube">
+      <video src="media/guide-preview.mp4" muted loop autoplay playsinline aria-hidden="true"></video>
+      <span class="vguide__tag">Synthetic preview</span>
+      <span class="vguide__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+    </button>
+    <p id="vg-note" class="hint">The full video guide goes up on YouTube shortly; this link will open it.</p>
+    <p class="hint vguide__link">Permanent link: <code>/video</code> or <code>factory.html#video-guide</code></p>
+  </div>
+</section>
+
+
+<div id="notice" class="notice" hidden>
+  <p id="notice-text"></p>
+  <button id="demo-btn" class="ghost">Replay a demo</button>
+</div>
+
+<p id="walk-hint" class="walk-hint" hidden>W A S D to move, mouse to look, Shift to hurry. Esc to stop walking.</p>
+</body>
+</html>

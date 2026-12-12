@@ -1,0 +1,68 @@
+/* Layout editor: the SOC's look (styles.css variables), three columns: tools | map | selection. */
+[hidden] { display: none !important; }
+.plantname input { width: 240px; font: 400 14px var(--cond); letter-spacing: .04em; }
+.filepick { position: relative; cursor: pointer; }
+.filepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.pill.ok { border-color: rgba(76, 195, 138, .5); }
+.pill:disabled { opacity: .4; cursor: default; }
+#save-pop { width: 300px; display: grid; gap: 8px; }
+#save-pop label { display: grid; gap: 3px; color: var(--muted); font-size: 11px; }
+#save-pop code { font: 11px var(--mono); color: var(--gold); }
+
+.ed { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; height: calc(100vh - 52px); }
+.tools, .inspector { padding: 12px 14px; overflow: hidden auto; border-right: 1px solid var(--line); }
+.inspector { border-right: 0; border-left: 1px solid var(--line); }
+.tools h3:first-child, .inspector h3:first-child { margin-top: 0; }
+.tools > button, .tools > .pill { width: 100%; margin: 4px 0; justify-content: center; }
+.toolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.toolgrid button, .tools [data-tool] { color: var(--muted); }
+[data-tool][aria-pressed="true"] { color: var(--gold-hi); border-color: var(--gold); background: rgba(214, 173, 92, .12); }
+.row { display: flex; align-items: center; gap: 6px; margin: 8px 0; color: var(--muted); }
+.small { font-size: 11px; margin: 4px 0; }
+.scale { display: grid; gap: 4px; margin: 4px 0; }
+.scale label { display: grid; gap: 2px; color: var(--muted); font-size: 11px; }
+
+.canvas { position: relative; overflow: hidden; background: rgba(4, 10, 17, .55); }
+#edmap { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+#edmap.tool-zone, #edmap.tool-asset, #edmap.tool-camera, #edmap.tool-scale { cursor: crosshair; }
+#edmap.panning { cursor: grabbing; }
+#edmap .gridm { stroke: rgba(214, 173, 92, .07); }
+#edmap .gridM { stroke: rgba(214, 173, 92, .16); }
+#edmap .zone rect { fill: rgba(154, 164, 173, .08); stroke: var(--norm); vector-effect: non-scaling-stroke; stroke-width: 1.2; cursor: move; }
+#edmap .zone.sel rect { stroke: var(--gold-hi); stroke-width: 2; fill: rgba(214, 173, 92, .08); }
+#edmap .inv { filter: invert(1); }                    /* white paper plans turn dark: lines stay, labels stay readable */
+#edmap text { paint-order: stroke; stroke: rgba(7, 17, 27, .85); stroke-width: .28em; stroke-linejoin: round; }
+#edmap .zone text { fill: var(--ink); font-family: var(--cond); letter-spacing: .08em; pointer-events: none; }
+#edmap .zone .sev { fill: var(--muted); }
+#edmap .item { cursor: move; }
+#edmap .item .dot { fill: #0b1a29; stroke: var(--gold); vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+#edmap .item.auto .dot { stroke-dasharray: 3 2; stroke: var(--muted); }
+#edmap .item.sel .dot { stroke: var(--gold-hi); stroke-width: 2.5; fill: rgba(255, 195, 90, .25); }
+#edmap .item text { fill: var(--muted); font-family: var(--sans); pointer-events: none; }
+#edmap .handle { fill: var(--gold-hi); cursor: nwse-resize; }
+#edmap .handle.ne, #edmap .handle.sw { cursor: nesw-resize; }
+#edmap .draft { fill: rgba(255, 195, 90, .08); stroke: var(--gold-hi); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+#edmap .pick { fill: var(--gold-hi); }
+#edmap .pickline { stroke: var(--gold-hi); vector-effect: non-scaling-stroke; stroke-dasharray: 5 3; }
+.scalebar { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: center; gap: 8px; color: var(--muted); font: 11px var(--mono); pointer-events: none; }
+.scalebar i { display: block; height: 6px; border: 1px solid var(--gold); border-top: 0; }
+.maphint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 4px 10px; background: rgba(7, 17, 27, .85); border: 1px solid var(--line); color: var(--ink); font-size: 11.5px; }
+.maphint:empty { display: none; }
+
+#form label { display: grid; gap: 3px; margin: 0 0 8px; color: var(--muted); font-size: 11px; }
+#form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#form input, #form select, #form textarea { width: 100%; }
+#form textarea { font: 11px/1.4 var(--mono); min-height: 90px; padding: 6px; border: 1px solid var(--line); background: rgba(7, 17, 27, .7); color: var(--ink); resize: vertical; }
+#form .bad { border-color: var(--crit); }
+#form .checks { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 6px; }
+#form .checks label { display: flex; gap: 4px; margin: 0; color: var(--ink); }
+#form .checks input { width: auto; }
+.sensors { width: 100%; border-collapse: collapse; margin: 4px 0 8px; }
+.sensors td { padding: 2px 2px 2px 0; }
+.sensors input, .sensors select { padding: 4px 5px; font-size: 11px; }
+.sensors button { padding: 2px 7px; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+button.danger { border-color: rgba(224, 82, 82, .55); color: #ffd9d9; }
+.errors { margin: 0; padding-left: 16px; color: #ffd9d9; font-size: 11.5px; }
+.errors li { margin-bottom: 4px; word-break: break-word; }
+.errors .ok { color: #9be0bd; list-style: none; margin-left: -16px; }

@@ -25,7 +25,7 @@ QUIET_S = 300
 
 @cache
 def words():
-    return json.loads(Path(__file__).with_name("words.json").read_text(encoding="utf-8"))
+    return json.loads(Path(__file__).with_name("i18n.json").read_text(encoding="utf-8"))
 
 
 def t(group, key, lang):
@@ -194,7 +194,7 @@ class Notifier:
 
 def run_live(url):
     n, inbox = Notifier(url=url), queue.Queue()
-    mqtt = client("notify")
+    mqtt = client("notify", status=True)
     mqtt.on_message = lambda c, u, m: inbox.put((m.topic, m.payload, getattr(m.properties, "MessageExpiryInterval", None)))
     for topic in ("alert/#", "health/#", "status/fusion"):
         mqtt.subscribe(topic, qos=1)

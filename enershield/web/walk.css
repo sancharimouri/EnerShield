@@ -1,0 +1,56 @@
+/* Commissioning walk: phone first (map on top, steps below); side by side on a wide screen. */
+[hidden] { display: none !important; }
+.filepick { position: relative; cursor: pointer; }
+.filepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+#save-pop { width: min(300px, 90vw); display: grid; gap: 8px; }
+#save-pop label { display: grid; gap: 3px; color: var(--muted); font-size: 11px; }
+#save-pop code { font: 11px var(--mono); color: var(--gold); }
+
+.walk { display: grid; grid-template-rows: 45vh auto; min-height: calc(100vh - 52px); }
+@media (min-width: 900px) { .walk { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 380px; height: calc(100vh - 52px); } }
+.mapbox { position: relative; background: rgba(4, 10, 17, .55); overflow: hidden; }
+#wmap { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+#wmap .zone { fill: rgba(154, 164, 173, .08); stroke: var(--norm); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#wmap .inv { filter: invert(1); }
+#wmap text { paint-order: stroke; stroke: rgba(7, 17, 27, .85); stroke-width: .28em; stroke-linejoin: round; pointer-events: none; }
+#wmap .zlabel { fill: var(--ink); font-family: var(--cond); letter-spacing: .06em; }
+#wmap .item .dot { fill: #0b1a29; stroke: var(--muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#wmap .item.new .dot { stroke: var(--gold); }
+#wmap .item.sel .dot { stroke: var(--gold-hi); stroke-width: 2.5; fill: rgba(255, 195, 90, .25); }
+#wmap .item text { fill: var(--muted); font-family: var(--sans); }
+#wmap .ref { stroke: var(--gold-hi); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#wmap .reflabel { fill: var(--gold-hi); font-family: var(--cond); }
+.maphint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: 92%; margin: 0;
+  padding: 4px 10px; background: rgba(7, 17, 27, .88); border: 1px solid var(--line); color: var(--ink); font-size: 12px; }
+.maphint:empty { display: none; }
+
+.steps { padding: 10px 14px 24px; overflow: hidden auto; border-left: 1px solid var(--line); }
+.mode { color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+.state { margin-left: 6px; font: 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.state.ok { color: #4cc38a; } .state.bad { color: var(--crit); }
+.small { font-size: 11px; margin: 4px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.steps button, .ar-ui button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); background: rgba(214, 173, 92, .05);
+  color: var(--ink); font: 400 12px var(--sans); cursor: pointer; }
+button[aria-pressed="true"] { color: var(--gold-hi); border-color: var(--gold); background: rgba(214, 173, 92, .14); }
+button.go { border-color: var(--gold); color: var(--gold-hi); }
+button:disabled { opacity: .4; cursor: default; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.grid2 label, .ar-node { display: grid; gap: 3px; color: var(--muted); font-size: 11px; }
+.grid2 input, .grid2 select, .ar-node input { min-height: 34px; width: 100%; padding: 0 8px; border: 1px solid var(--line);
+  background: rgba(7, 17, 27, .7); color: var(--ink); font: 13px var(--sans); }
+.done { margin: 4px 0; padding-left: 20px; font-size: 12px; }
+.done li { padding: 3px 0; cursor: pointer; }
+.done li.sel { color: var(--gold-hi); }
+.errors { margin: 4px 0; padding-left: 18px; color: #ffd9d9; font-size: 11.5px; }
+
+/* the AR overlay (WebXR dom-overlay): prompt on top, buttons at the bottom, the camera view between */
+.ar-ui { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px;
+  pointer-events: none; color: var(--ink); font: 13px var(--sans); }
+.ar-ui > * { pointer-events: auto; }
+.ar-prompt { margin: 0; padding: 8px 12px; background: rgba(7, 17, 27, .8); border: 1px solid var(--line); }
+.ar-ui .btns { background: rgba(7, 17, 27, .7); padding: 6px; }
+.ar-node { background: rgba(7, 17, 27, .7); padding: 6px; }
+
+#scanner { padding: 10px; background: var(--bg2); border: 1px solid var(--line); color: var(--ink); }
+#scanner video { width: min(80vw, 480px); display: block; }

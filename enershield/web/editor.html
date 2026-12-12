@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnerShield · Layout editor</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="editor.css">
+<script type="module" src="editor.js"></script>
+</head>
+<body>
+<header class="status">
+  <a class="brand" href="index.html" title="Back to the SOC">
+    <img src="logo.svg" alt="" width="26" height="26">
+    <span>EnerShield</span><em class="soc">Layout</em>
+  </a>
+  <label class="plantname"><span class="sr-only">Plant name</span><input id="plant" placeholder="Plant name" size="22"></label>
+  <span class="chips">
+    <button id="undo" class="pill" type="button" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redo" class="pill" type="button" title="Redo (Ctrl+Y)">Redo</button>
+    <span id="check" class="pill" role="status">Not checked</span>
+  </span>
+  <span class="right">
+    <button id="open-live" class="pill" type="button" title="Start from the layout this server is running">Open live</button>
+    <label class="pill filepick" title="A plant .json, optionally with its .plan.json">Open file<input id="open-file" type="file" accept=".json,application/json" multiple></label>
+    <button id="export" class="pill" type="button" title="Download the layout (and its floor-plan sidecar)">Export</button>
+    <span class="op">
+      <button id="save-toggle" class="pill" type="button" aria-expanded="false" aria-controls="save-pop">Save to server</button>
+      <form id="save-pop" class="op-pop" hidden>
+        <h2>Save as a new layout</h2>
+        <p class="hint">Written to <code>layouts/&lt;name&gt;.json</code> on the server. Existing files are never overwritten; run it with <code>python -m twin --plant layouts/&lt;name&gt;.json</code>.</p>
+        <label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]{0,63}" placeholder="acme-unit-2"></label>
+        <label>Operator account <input name="user" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Save</button>
+        <p id="save-msg" class="hint" role="status"></p>
+      </form>
+    </span>
+  </span>
+</header>
+<div class="ed">
+  <aside class="tools" aria-label="Tools">
+    <h3>Draw</h3>
+    <div class="toolgrid" role="radiogroup" aria-label="Tool">
+      <button type="button" data-tool="select" aria-pressed="true" title="Select, move, resize (V)">Select</button>
+      <button type="button" data-tool="zone" title="Drag a rectangle (Z)">Zone</button>
+      <button type="button" data-tool="asset" title="Click inside a zone (A)">Machine</button>
+      <button type="button" data-tool="camera" title="Click inside a zone (C)">Camera</button>
+    </div>
+    <label class="row"><input id="snap" type="checkbox" checked> Snap to 0.5 m <span class="hint">(hold Alt: free)</span></label>
+    <h3>Floor plan</h3>
+    <label class="pill filepick">Load image<input id="plan-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <p class="hint small">PNG, JPG or WebP. A PDF plan: open it and export or screenshot the page as PNG first.</p>
+    <button type="button" data-tool="scale" title="Click two points on the plan, then type their real distance">Set scale</button>
+    <div id="scale-form" class="scale" hidden>
+      <label>Real distance (m) <input id="scale-m" type="number" min="0" step="0.01"></label>
+      <button id="scale-apply" type="button">Apply</button>
+    </div>
+    <p id="scale-msg" class="hint small"></p>
+    <label class="row">Opacity <input id="plan-opacity" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+    <label class="row"><input id="plan-invert" type="checkbox" checked> Dark paper <span class="hint">(invert)</span></label>
+    <button id="plan-remove" type="button" class="ghost">Remove plan</button>
+    <h3>Help</h3>
+    <p class="hint small">Drag empty space or the middle button to pan; wheel to zoom. Delete removes the selection. Set the scale before tracing zones.</p>
+  </aside>
+  <section class="canvas" aria-label="Floor map, top view, metres">
+    <svg id="edmap" role="application" aria-label="Plant layout editor"></svg>
+    <div class="scalebar" aria-hidden="true"><i id="bar"></i><span id="bar-label"></span></div>
+    <p id="hint" class="maphint" role="status"></p>
+  </section>
+  <aside class="inspector" aria-label="Selection">
+    <div id="form"><p class="hint">Select a zone, machine or camera.</p></div>
+    <h3>Contract check</h3>
+    <ul id="errors" class="errors"></ul>
+  </aside>
+</div>
+</body>
+</html>

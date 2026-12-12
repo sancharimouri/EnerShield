@@ -84,7 +84,7 @@
           ]
         },
         {
-          "id": "mcc-1", "name": "Motor control centre (3-phase, feeds the compressor)", "kind": "panel", "x": 41, "y": 25,
+          "id": "mcc-1", "name": "Motor control centre (3-phase, feeds the compressor)", "kind": "panel", "x": 35, "y": 31,
           "nominal_voltage_v": 230, "line_hz": 50, "rated_current_a": 100, "fs": 4000, "motor": true,
           "sensors": [
             {"id": "voltage-l1", "type": "voltage_waveform", "phase": "L1", "model": "zmpt101b", "node": "mcc-1-node"},

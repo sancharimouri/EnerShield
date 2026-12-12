@@ -1,0 +1,14 @@
+/* Barlow and Barlow Condensed (SIL OFL 1.1, see OFL.txt), latin subset, from @fontsource 5.1.0.
+   Local so an offline control room shows the same type. Devanagari falls back to the system font. */
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("barlow-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Sharp"; font-style: normal; font-weight: 500; font-display: swap; src: url("barlow-condensed-sharp-500.woff") format("woff"); }   /* Barlow Condensed Medium, corners half-squared, 40 % narrower: scripts/sharpen_font.py IN OUT 200 0.5 0.6 0.4 (OFL derivative) */
+@font-face { font-family: "Share Tech Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("share-tech-mono-latin-400.woff2") format("woff2"); }   /* SIL OFL 1.1, Google Fonts */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 600; font-display: swap; src: url("inter-latin-var.woff2") format("woff2"); }   /* SIL OFL 1.1, Google Fonts */
+@font-face { font-family: "Saira"; font-style: normal; font-weight: 100 900; font-stretch: 100% 125%; font-display: swap; src: url("saira-latin-var.woff2") format("woff2"); }   /* SIL OFL 1.1, Google Fonts */
+@font-face { font-family: "Saira"; font-style: italic; font-weight: 100 900; font-stretch: 100% 125%; font-display: swap; src: url("saira-latin-italic-var.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("manrope-latin-var.woff2") format("woff2"); }   /* SIL OFL 1.1, Google Fonts */

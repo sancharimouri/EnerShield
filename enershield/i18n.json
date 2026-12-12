@@ -1,0 +1,1679 @@
+{
+  "_note": "Shared wording for the twin (JS), the supervisor notifier and incident reports (Python). Hindi is plain workplace Hindi with the English terms workers use; it needs native review before real use (docs/BACKLOG.md). Keep entries short: they go into SMS.",
+  "levels": {
+    "normal": {
+      "en": "Normal",
+      "hi": "सामान्य"
+    },
+    "advisory": {
+      "en": "Advisory",
+      "hi": "सूचना"
+    },
+    "warning": {
+      "en": "Warning",
+      "hi": "चेतावनी"
+    },
+    "critical": {
+      "en": "Critical",
+      "hi": "गंभीर ख़तरा"
+    },
+    "unknown": {
+      "en": "No data",
+      "hi": "डेटा नहीं"
+    }
+  },
+  "actions": {
+    "advisory": {
+      "en": "Plan maintenance.",
+      "hi": "रखरखाव की योजना बनाएँ।"
+    },
+    "warning": {
+      "en": "Check it now.",
+      "hi": "अभी जाँच करें।"
+    },
+    "critical": {
+      "en": "Clear the area now.",
+      "hi": "तुरंत जगह ख़ाली करें।"
+    },
+    "cleared": {
+      "en": "Back to normal.",
+      "hi": "स्थिति सामान्य है।"
+    },
+    "unknown": {
+      "en": "Monitoring lost: check the sensors and the system.",
+      "hi": "निगरानी बंद: सेंसर और सिस्टम जाँचें।"
+    }
+  },
+  "hazards": {
+    "abnormal_vibration": {
+      "en": "abnormal vibration",
+      "hi": "असामान्य कंपन"
+    },
+    "bearing_fault": {
+      "en": "bearing fault",
+      "hi": "बेयरिंग ख़राबी"
+    },
+    "imbalance": {
+      "en": "imbalance",
+      "hi": "असंतुलन"
+    },
+    "misalignment": {
+      "en": "misalignment",
+      "hi": "अलाइनमेंट गड़बड़"
+    },
+    "looseness": {
+      "en": "looseness",
+      "hi": "ढीलापन"
+    },
+    "overload": {
+      "en": "overload",
+      "hi": "ओवरलोड"
+    },
+    "overheating": {
+      "en": "overheating",
+      "hi": "ज़्यादा गरम"
+    },
+    "cavitation": {
+      "en": "pump cavitation",
+      "hi": "पंप में कैविटेशन"
+    },
+    "short_circuit": {
+      "en": "short circuit",
+      "hi": "शॉर्ट सर्किट"
+    },
+    "earth_leakage": {
+      "en": "earth leakage",
+      "hi": "करंट लीकेज"
+    },
+    "arc_fault": {
+      "en": "arc fault",
+      "hi": "बिजली की चिंगारी (आर्क)"
+    },
+    "voltage_sag": {
+      "en": "voltage sag",
+      "hi": "वोल्टेज गिरना"
+    },
+    "voltage_swell": {
+      "en": "voltage swell",
+      "hi": "वोल्टेज बढ़ना"
+    },
+    "harmonics": {
+      "en": "harmonics",
+      "hi": "हार्मोनिक्स"
+    },
+    "phase_imbalance": {
+      "en": "phase imbalance",
+      "hi": "फ़ेज़ असंतुलन"
+    },
+    "supply_interruption": {
+      "en": "supply interruption",
+      "hi": "बिजली कटौती"
+    },
+    "voltage_transient": {
+      "en": "voltage transient",
+      "hi": "वोल्टेज में अचानक उछाल"
+    },
+    "flicker": {
+      "en": "flicker",
+      "hi": "फ़्लिकर"
+    },
+    "electrical_overload": {
+      "en": "electrical overload",
+      "hi": "बिजली ओवरलोड"
+    },
+    "overpressure": {
+      "en": "overpressure",
+      "hi": "प्रेशर बहुत ज़्यादा"
+    },
+    "low_water_level": {
+      "en": "low water level",
+      "hi": "बॉयलर में पानी कम"
+    },
+    "runaway_reaction": {
+      "en": "runaway reaction",
+      "hi": "बेक़ाबू रिएक्शन"
+    },
+    "leak": {
+      "en": "leak",
+      "hi": "रिसाव"
+    },
+    "toxic_gas": {
+      "en": "toxic gas",
+      "hi": "ज़हरीली गैस"
+    },
+    "flammable_gas": {
+      "en": "flammable gas",
+      "hi": "ज्वलनशील गैस"
+    },
+    "oxygen_deficiency": {
+      "en": "low oxygen",
+      "hi": "ऑक्सीजन की कमी"
+    },
+    "smoke": {
+      "en": "smoke",
+      "hi": "धुआँ"
+    },
+    "heat_stress": {
+      "en": "heat stress",
+      "hi": "गर्मी का ख़तरा"
+    },
+    "no_ppe": {
+      "en": "PPE not worn",
+      "hi": "सुरक्षा उपकरण नहीं पहना"
+    },
+    "fall": {
+      "en": "a person fell",
+      "hi": "कोई गिरा है"
+    },
+    "zone_intrusion": {
+      "en": "person in a danger zone",
+      "hi": "ख़तरे वाली जगह में व्यक्ति"
+    },
+    "fire_visual": {
+      "en": "fire seen",
+      "hi": "आग दिखी"
+    },
+    "panel_overheating": {
+      "en": "panel overheating",
+      "hi": "पैनल ज़्यादा गर्म"
+    },
+    "oxygen_enrichment": {
+      "en": "oxygen-enriched air",
+      "hi": "हवा में ऑक्सीजन ज़्यादा"
+    }
+  },
+  "rules": {
+    "hard_limit": {
+      "en": "past a legal or standard limit",
+      "hi": "क़ानूनी या मानक सीमा पार"
+    },
+    "flammable_gas_near_ignition": {
+      "en": "flammable gas or oxygen-rich air near an ignition source",
+      "hi": "ज्वलनशील गैस या ऑक्सीजन-भरी हवा के पास चिंगारी का स्रोत"
+    },
+    "person_at_failing_machine": {
+      "en": "a person at a failing machine",
+      "hi": "ख़राब होती मशीन के पास व्यक्ति"
+    },
+    "person_in_toxic_air": {
+      "en": "people in toxic air",
+      "hi": "ज़हरीली हवा में लोग"
+    }
+  },
+  "words": {
+    "twin": {
+      "en": "Live twin",
+      "hi": "लाइव ट्विन"
+    },
+    "seen_by": {
+      "en": "seen by",
+      "hi": "ने देखा"
+    },
+    "no_data": {
+      "en": "No data from",
+      "hi": "डेटा नहीं"
+    },
+    "monitoring_lost": {
+      "en": "EnerShield monitoring stopped: the fusion engine is offline. Treat every zone as unwatched.",
+      "hi": "EnerShield निगरानी बंद: फ़्यूज़न सिस्टम बंद है। हर जगह को बिना निगरानी मानें।"
+    },
+    "monitoring_back": {
+      "en": "EnerShield monitoring is back.",
+      "hi": "EnerShield निगरानी फिर चालू।"
+    },
+    "shelved": {
+      "en": "Shelved by an operator",
+      "hi": "ऑपरेटर ने अस्थायी रूप से रोका"
+    }
+  },
+  "hazard_actions": {
+    "fall": {
+      "en": "Send help and first aid now.",
+      "hi": "तुरंत मदद और फ़र्स्ट एड भेजें।"
+    },
+    "flammable_gas": {
+      "en": "No sparks or switches; ventilate and get people out.",
+      "hi": "कोई चिंगारी या स्विच नहीं; हवा चलाएँ और लोगों को बाहर निकालें।"
+    },
+    "toxic_gas": {
+      "en": "Get people out; enter only with breathing apparatus.",
+      "hi": "लोगों को बाहर निकालें; केवल साँस के उपकरण के साथ अंदर जाएँ।"
+    },
+    "oxygen_deficiency": {
+      "en": "Get people out; enter only with breathing apparatus.",
+      "hi": "लोगों को बाहर निकालें; केवल साँस के उपकरण के साथ अंदर जाएँ।"
+    },
+    "low_water_level": {
+      "en": "Trip the burner. Do not add cold water to a dry boiler.",
+      "hi": "बर्नर बंद करें। सूखे बॉयलर में ठंडा पानी न डालें।"
+    },
+    "overpressure": {
+      "en": "Cut the firing and keep people away from the boiler.",
+      "hi": "आग कम/बंद करें और लोगों को बॉयलर से दूर रखें।"
+    },
+    "arc_fault": {
+      "en": "Isolate the supply before anyone touches it.",
+      "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+    },
+    "short_circuit": {
+      "en": "Isolate the supply before anyone touches it.",
+      "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+    },
+    "earth_leakage": {
+      "en": "Isolate the supply before anyone touches it.",
+      "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+    },
+    "zone_intrusion": {
+      "en": "Stop the machine or clear the danger zone.",
+      "hi": "मशीन रोकें या ख़तरे वाली जगह ख़ाली करें।"
+    },
+    "smoke": {
+      "en": "Raise the fire alarm and get people out.",
+      "hi": "फ़ायर अलार्म बजाएँ और लोगों को बाहर निकालें।"
+    },
+    "fire_visual": {
+      "en": "Raise the fire alarm and get people out.",
+      "hi": "फ़ायर अलार्म बजाएँ और लोगों को बाहर निकालें।"
+    },
+    "no_ppe": {
+      "en": "Stop work until helmets and vests are on.",
+      "hi": "हेलमेट और जैकेट पहनने तक काम रोकें।"
+    },
+    "heat_stress": {
+      "en": "Rest, water and shade for workers.",
+      "hi": "कामगारों को आराम, पानी और छाँव दें।"
+    },
+    "panel_overheating": {
+      "en": "Reduce the load; have an electrician check the panel's connections.",
+      "hi": "लोड कम करें; इलेक्ट्रीशियन से पैनल के कनेक्शन जँचवाएँ।"
+    },
+    "overheating": {
+      "en": "Stop the motor and let it cool; check its fan and what it drives.",
+      "hi": "मोटर बंद करें और ठंडा होने दें; उसका पंखा और चलाया जाने वाला लोड जाँचें।"
+    },
+    "oxygen_enrichment": {
+      "en": "Stop the oxygen source, ventilate, and keep flames, sparks and hot work away.",
+      "hi": "ऑक्सीजन का स्रोत बंद करें, हवा आने दें, और आग, चिंगारी व वेल्डिंग का काम दूर रखें।"
+    }
+  },
+  "evidence": {
+    "min_rms_pu": {
+      "en": "Lowest voltage (× nominal): {value}",
+      "hi": "सबसे कम वोल्टेज (सामान्य का गुना): {value}",
+      "en_b": "Lowest voltage (× nominal): {value} (limit {baseline})",
+      "hi_b": "सबसे कम वोल्टेज (सामान्य का गुना): {value} (सीमा {baseline})"
+    },
+    "max_rms_pu": {
+      "en": "Highest voltage (× nominal): {value}",
+      "hi": "सबसे ज़्यादा वोल्टेज (सामान्य का गुना): {value}",
+      "en_b": "Highest voltage (× nominal): {value} (limit {baseline})",
+      "hi_b": "सबसे ज़्यादा वोल्टेज (सामान्य का गुना): {value} (सीमा {baseline})"
+    },
+    "thd": {
+      "en": "Voltage distortion (THD): {value}",
+      "hi": "वोल्टेज विकृति (THD): {value}",
+      "en_b": "Voltage distortion (THD): {value} (limit {baseline})",
+      "hi_b": "वोल्टेज विकृति (THD): {value} (सीमा {baseline})"
+    },
+    "flicker_index": {
+      "en": "Voltage flicker: {value}",
+      "hi": "वोल्टेज फ़्लिकर: {value}",
+      "en_b": "Voltage flicker: {value} (limit {baseline})",
+      "hi_b": "वोल्टेज फ़्लिकर: {value} (सीमा {baseline})"
+    },
+    "rms_swings": {
+      "en": "Voltage swings per second: {value}",
+      "hi": "प्रति सेकंड वोल्टेज उतार-चढ़ाव: {value}",
+      "en_b": "Voltage swings per second: {value} (limit {baseline})",
+      "hi_b": "प्रति सेकंड वोल्टेज उतार-चढ़ाव: {value} (सीमा {baseline})"
+    },
+    "burstiness": {
+      "en": "Sudden voltage burst: {value}",
+      "hi": "अचानक वोल्टेज उछाल: {value}",
+      "en_b": "Sudden voltage burst: {value} (limit {baseline})",
+      "hi_b": "अचानक वोल्टेज उछाल: {value} (सीमा {baseline})"
+    },
+    "shoulder_fraction": {
+      "en": "Current flat near zero, a sign of arcing: {value}",
+      "hi": "करंट शून्य के पास सपाट, आर्किंग का संकेत: {value}",
+      "en_b": "Current flat near zero, a sign of arcing: {value} (limit {baseline})",
+      "hi_b": "करंट शून्य के पास सपाट, आर्किंग का संकेत: {value} (सीमा {baseline})"
+    },
+    "hf_ratio": {
+      "en": "High-frequency noise in the current: {value}",
+      "hi": "करंट में हाई-फ़्रीक्वेंसी शोर: {value}",
+      "en_b": "High-frequency noise in the current: {value} (limit {baseline})",
+      "hi_b": "करंट में हाई-फ़्रीक्वेंसी शोर: {value} (सीमा {baseline})"
+    },
+    "max_halfcycle_current_x_rated": {
+      "en": "Peak current (× rating): {value}",
+      "hi": "सबसे ज़्यादा करंट (रेटिंग का गुना): {value}",
+      "en_b": "Peak current (× rating): {value} (limit {baseline})",
+      "hi_b": "सबसे ज़्यादा करंट (रेटिंग का गुना): {value} (सीमा {baseline})"
+    },
+    "current_x_rated": {
+      "en": "Load current (× rating): {value}",
+      "hi": "लोड करंट (रेटिंग का गुना): {value}",
+      "en_b": "Load current (× rating): {value} (limit {baseline})",
+      "hi_b": "लोड करंट (रेटिंग का गुना): {value} (सीमा {baseline})"
+    },
+    "residual_mA": {
+      "en": "Leakage current to earth: {value} mA",
+      "hi": "अर्थ में लीकेज करंट: {value} mA",
+      "en_b": "Leakage current to earth: {value} mA (limit {baseline} mA)",
+      "hi_b": "अर्थ में लीकेज करंट: {value} mA (सीमा {baseline} mA)"
+    },
+    "sag_duration_s": {
+      "en": "Voltage sag lasted {value} s",
+      "hi": "वोल्टेज {value} सेकंड तक गिरा रहा"
+    },
+    "swell_duration_s": {
+      "en": "Voltage swell lasted {value} s",
+      "hi": "वोल्टेज {value} सेकंड तक बढ़ा रहा"
+    },
+    "interruption_duration_s": {
+      "en": "Supply cut lasted {value} s",
+      "hi": "बिजली {value} सेकंड तक कटी रही"
+    },
+    "duration_class:*": {
+      "en": "IEEE 1159 duration: {part}",
+      "hi": "IEEE 1159 अवधि: {part}"
+    },
+    "transient_ratio": {
+      "en": "Spike size against the normal waveform: {value} ×",
+      "hi": "सामान्य तरंग की तुलना में उछाल: {value} गुना"
+    },
+    "burst_is_step_change": {
+      "en": "The voltage changed and stayed changed (not a brief spike)",
+      "hi": "वोल्टेज बदलकर वहीं रुका रहा (छोटा उछाल नहीं)"
+    },
+    "seconds_over_rating": {
+      "en": "Time above the current rating: {value} s",
+      "hi": "करंट रेटिंग से ऊपर समय: {value} सेकंड"
+    },
+    "arc_detection_unavailable": {
+      "en": "Arc detection off: the current is sampled at {value} Hz",
+      "hi": "आर्क पहचान बंद: करंट {value} Hz पर मापा जा रहा है",
+      "en_b": "Arc detection off: the current is sampled at {value} Hz, it needs {baseline} Hz",
+      "hi_b": "आर्क पहचान बंद: करंट {value} Hz पर मापा जा रहा है, {baseline} Hz चाहिए"
+    },
+    "cycle_variation": {
+      "en": "Current changes from cycle to cycle: {value}",
+      "hi": "हर चक्र में करंट का बदलाव: {value}",
+      "en_b": "Current changes from cycle to cycle: {value} (normal below {baseline})",
+      "hi_b": "हर चक्र में करंट का बदलाव: {value} (सामान्य {baseline} से कम)"
+    },
+    "pct_lel": {
+      "en": "Flammable vapour: {value} % of the explosive limit",
+      "hi": "ज्वलनशील वाष्प: {value} % (विस्फोट सीमा का)",
+      "en_b": "Flammable vapour: {value} % of the explosive limit (alarm at {baseline})",
+      "hi_b": "ज्वलनशील वाष्प: {value} % (विस्फोट सीमा का) (अलार्म {baseline} पर)"
+    },
+    "co_ppm": {
+      "en": "Carbon monoxide: {value} ppm",
+      "hi": "कार्बन मोनोऑक्साइड: {value} ppm",
+      "en_b": "Carbon monoxide: {value} ppm (alarm at {baseline})",
+      "hi_b": "कार्बन मोनोऑक्साइड: {value} ppm (अलार्म {baseline} पर)"
+    },
+    "co_stel_15min": {
+      "en": "CO, 15-minute exposure: {value} ppm",
+      "hi": "CO, 15 मिनट का एक्सपोज़र: {value} ppm",
+      "en_b": "CO, 15-minute exposure: {value} ppm (legal limit {baseline})",
+      "hi_b": "CO, 15 मिनट का एक्सपोज़र: {value} ppm (क़ानूनी सीमा {baseline})"
+    },
+    "co_twa_8h_so_far": {
+      "en": "CO, 8-hour exposure so far: {value} ppm",
+      "hi": "CO, अब तक का 8 घंटे का एक्सपोज़र: {value} ppm",
+      "en_b": "CO, 8-hour exposure so far: {value} ppm (legal limit {baseline})",
+      "hi_b": "CO, अब तक का 8 घंटे का एक्सपोज़र: {value} ppm (क़ानूनी सीमा {baseline})"
+    },
+    "h2s_ppm": {
+      "en": "Hydrogen sulphide: {value} ppm",
+      "hi": "हाइड्रोजन सल्फ़ाइड: {value} ppm",
+      "en_b": "Hydrogen sulphide: {value} ppm (alarm at {baseline})",
+      "hi_b": "हाइड्रोजन सल्फ़ाइड: {value} ppm (अलार्म {baseline} पर)"
+    },
+    "h2s_stel_15min": {
+      "en": "H₂S, 15-minute exposure: {value} ppm",
+      "hi": "H₂S, 15 मिनट का एक्सपोज़र: {value} ppm",
+      "en_b": "H₂S, 15-minute exposure: {value} ppm (legal limit {baseline})",
+      "hi_b": "H₂S, 15 मिनट का एक्सपोज़र: {value} ppm (क़ानूनी सीमा {baseline})"
+    },
+    "h2s_twa_8h_so_far": {
+      "en": "H₂S, 8-hour exposure so far: {value} ppm",
+      "hi": "H₂S, अब तक का 8 घंटे का एक्सपोज़र: {value} ppm",
+      "en_b": "H₂S, 8-hour exposure so far: {value} ppm (legal limit {baseline})",
+      "hi_b": "H₂S, अब तक का 8 घंटे का एक्सपोज़र: {value} ppm (क़ानूनी सीमा {baseline})"
+    },
+    "oxygen_pct": {
+      "en": "Oxygen: {value} %",
+      "hi": "ऑक्सीजन: {value} %",
+      "en_b": "Oxygen: {value} % (alarm at {baseline})",
+      "hi_b": "ऑक्सीजन: {value} % (अलार्म {baseline} पर)"
+    },
+    "pm25_rise": {
+      "en": "Smoke (PM2.5 above normal): {value} µg/m³",
+      "hi": "धुआँ (सामान्य से ज़्यादा PM2.5): {value} µg/m³",
+      "en_b": "Smoke (PM2.5 above normal): {value} µg/m³ (alarm at {baseline})",
+      "hi_b": "धुआँ (सामान्य से ज़्यादा PM2.5): {value} µg/m³ (अलार्म {baseline} पर)"
+    },
+    "wbgt_c": {
+      "en": "Heat stress index (WBGT): {value} °C",
+      "hi": "गर्मी का सूचकांक (WBGT): {value} °C",
+      "en_b": "Heat stress index (WBGT): {value} °C (alarm at {baseline})",
+      "hi_b": "गर्मी का सूचकांक (WBGT): {value} °C (अलार्म {baseline} पर)"
+    },
+    "mq2_change_pct": {
+      "en": "Gas sensor change: {value} %",
+      "hi": "गैस सेंसर में बदलाव: {value} %",
+      "en_b": "Gas sensor change: {value} % (alarm at {baseline})",
+      "hi_b": "गैस सेंसर में बदलाव: {value} % (अलार्म {baseline} पर)"
+    },
+    "level_pct": {
+      "en": "Boiler water level: {value} %",
+      "hi": "बॉयलर में पानी का स्तर: {value} %",
+      "en_b": "Boiler water level: {value} % (normal {baseline})",
+      "hi_b": "बॉयलर में पानी का स्तर: {value} % (सामान्य {baseline})"
+    },
+    "level_trend_pct_min": {
+      "en": "Water level trend: {value} % per minute",
+      "hi": "पानी के स्तर का रुझान: {value} % प्रति मिनट"
+    },
+    "pressure_bar": {
+      "en": "Steam pressure: {value} bar",
+      "hi": "भाप का प्रेशर: {value} bar",
+      "en_b": "Steam pressure: {value} bar (working {baseline})",
+      "hi_b": "भाप का प्रेशर: {value} bar (कार्य दबाव {baseline})"
+    },
+    "pressure_trend_bar_min": {
+      "en": "Pressure trend: {value} bar per minute",
+      "hi": "प्रेशर का रुझान: {value} bar प्रति मिनट"
+    },
+    "level_gauge_frozen_s": {
+      "en": "Level gauge frozen for {value} s: check the gauge glass now",
+      "hi": "लेवल गेज {value} सेकंड से अटका है: अभी गेज ग्लास जाँचें"
+    },
+    "over_limit:flammable_pct_lel": {
+      "en": "Flammable vapour past the evacuation limit: {value} % of the explosive limit (limit {baseline})",
+      "hi": "ज्वलनशील वाष्प निकासी सीमा से ऊपर: विस्फोट सीमा का {value} % (सीमा {baseline})"
+    },
+    "over_limit:co_stel_15min_ppm": {
+      "en": "Carbon monoxide past the legal 15-minute limit: {value} ppm (limit {baseline})",
+      "hi": "कार्बन मोनोऑक्साइड 15 मिनट की क़ानूनी सीमा से ऊपर: {value} ppm (सीमा {baseline})"
+    },
+    "over_limit:h2s_stel_15min_ppm": {
+      "en": "Hydrogen sulphide past the legal 15-minute limit: {value} ppm (limit {baseline})",
+      "hi": "हाइड्रोजन सल्फ़ाइड 15 मिनट की क़ानूनी सीमा से ऊपर: {value} ppm (सीमा {baseline})"
+    },
+    "over_limit:oxygen_pct_below": {
+      "en": "Oxygen below the safe level: {value} % (limit {baseline})",
+      "hi": "ऑक्सीजन सुरक्षित स्तर से कम: {value} % (सीमा {baseline})"
+    },
+    "over_limit:drum_level_pct_below": {
+      "en": "Boiler water below the low-low level: {value} % (limit {baseline})",
+      "hi": "बॉयलर का पानी लो-लो स्तर से नीचे: {value} % (सीमा {baseline})"
+    },
+    "over_limit:steam_pressure_bar": {
+      "en": "Steam pressure at the safety-valve setting: {value} bar (limit {baseline})",
+      "hi": "भाप का प्रेशर सेफ़्टी वाल्व की सेटिंग पर: {value} bar (सीमा {baseline})"
+    },
+    "over_limit:*": {
+      "en": "Past the limit ({part}): {value}",
+      "hi": "सीमा पार ({part}): {value}",
+      "en_b": "Past the limit ({part}): {value} (limit {baseline})",
+      "hi_b": "सीमा पार ({part}): {value} (सीमा {baseline})"
+    },
+    "persons": {
+      "en": "People in view: {value}",
+      "hi": "दिख रहे लोग: {value}"
+    },
+    "no_helmet": {
+      "en": "People without a helmet: {value}",
+      "hi": "बिना हेलमेट के लोग: {value}"
+    },
+    "no_vest": {
+      "en": "People without a safety vest: {value}",
+      "hi": "बिना सेफ़्टी जैकेट के लोग: {value}"
+    },
+    "in_danger_zone": {
+      "en": "People inside a danger zone: {value}",
+      "hi": "ख़तरे वाली जगह के अंदर लोग: {value}"
+    },
+    "fallen": {
+      "en": "People who fell: {value}",
+      "hi": "गिरे हुए लोग: {value}"
+    },
+    "man_down": {
+      "en": "People lying still (man down): {value}",
+      "hi": "बिना हिले लेटे लोग (मैन डाउन): {value}"
+    },
+    "fall_detection_unavailable": {
+      "en": "Fall detection unavailable (no pose model)",
+      "hi": "गिरने की पहचान उपलब्ध नहीं (पोज़ मॉडल नहीं)"
+    },
+    "env_bpfi": {
+      "en": "Inner-race defect frequency: {value}",
+      "hi": "इनर रेस ख़राबी की फ़्रीक्वेंसी: {value}",
+      "en_b": "Inner-race defect frequency: {value} (healthy {baseline})",
+      "hi_b": "इनर रेस ख़राबी की फ़्रीक्वेंसी: {value} (स्वस्थ {baseline})"
+    },
+    "env_bpfo": {
+      "en": "Outer-race defect frequency: {value}",
+      "hi": "आउटर रेस ख़राबी की फ़्रीक्वेंसी: {value}",
+      "en_b": "Outer-race defect frequency: {value} (healthy {baseline})",
+      "hi_b": "आउटर रेस ख़राबी की फ़्रीक्वेंसी: {value} (स्वस्थ {baseline})"
+    },
+    "env_bsf2": {
+      "en": "Rolling-element defect frequency: {value}",
+      "hi": "बॉल/रोलर ख़राबी की फ़्रीक्वेंसी: {value}",
+      "en_b": "Rolling-element defect frequency: {value} (healthy {baseline})",
+      "hi_b": "बॉल/रोलर ख़राबी की फ़्रीक्वेंसी: {value} (स्वस्थ {baseline})"
+    },
+    "env_ftf": {
+      "en": "Cage frequency (cage or roller damage): {value}",
+      "hi": "केज फ़्रीक्वेंसी (केज या रोलर की ख़राबी): {value}",
+      "en_b": "Cage frequency (cage or roller damage): {value} (healthy {baseline})",
+      "hi_b": "केज फ़्रीक्वेंसी (केज या रोलर की ख़राबी): {value} (स्वस्थ {baseline})"
+    },
+    "speed_rpm": {
+      "en": "Shaft speed: {value} rpm",
+      "hi": "शाफ़्ट की गति: {value} rpm"
+    },
+    "feat:*": {
+      "en": "{part}: {how}",
+      "hi": "{part}: {how}"
+    },
+    "sensor:*": {
+      "en": "Seen by sensor {part}",
+      "hi": "सेंसर {part} ने देखा"
+    },
+    "sensor_suspect:*": {
+      "en": "Sensor problem suspected: {part}",
+      "hi": "सेंसर में गड़बड़ी का शक: {part}"
+    },
+    "sensor_health:*": {
+      "en": "Sensor check (lower confidence): {part}",
+      "hi": "सेंसर जाँच (भरोसा कम): {part}"
+    },
+    "sensor_fault:*": {
+      "en": "No trustworthy readings from {part}",
+      "hi": "{part} से भरोसेमंद रीडिंग नहीं"
+    },
+    "sensor_frozen:*": {
+      "en": "Gauge {part} frozen for {value} s: check it now",
+      "hi": "गेज {part} {value} सेकंड से अटका है: अभी जाँचें"
+    },
+    "also:*": {
+      "en": "Also: {part}",
+      "hi": "साथ में: {part}"
+    },
+    "thd_3s": {
+      "en": "Voltage distortion over 3 s (THD): {value}",
+      "hi": "3 सेकंड की वोल्टेज विकृति (THD): {value}",
+      "en_b": "Voltage distortion over 3 s (THD): {value} (limit {baseline})",
+      "hi_b": "3 सेकंड की वोल्टेज विकृति (THD): {value} (सीमा {baseline})"
+    },
+    "thd_10min": {
+      "en": "Voltage distortion over 10 min (THD): {value}",
+      "hi": "10 मिनट की वोल्टेज विकृति (THD): {value}",
+      "en_b": "Voltage distortion over 10 min (THD): {value} (limit {baseline})",
+      "hi_b": "10 मिनट की वोल्टेज विकृति (THD): {value} (सीमा {baseline})"
+    },
+    "plt": {"en": "Long-term flicker (2 h): {value}", "hi": "लंबी अवधि फ़्लिकर (2 घंटे): {value}", "en_b": "Long-term flicker (2 h): {value} (limit {baseline})", "hi_b": "लंबी अवधि फ़्लिकर (2 घंटे): {value} (सीमा {baseline})"},
+    "pst": {
+      "en": "Flicker severity (Pst): {value}",
+      "hi": "फ़्लिकर की तीव्रता (Pst): {value}",
+      "en_b": "Flicker severity (Pst): {value} (limit {baseline})",
+      "hi_b": "फ़्लिकर की तीव्रता (Pst): {value} (सीमा {baseline})"
+    },
+    "small_transients_24h": {
+      "en": "Small voltage blips in the last 24 h: {value}",
+      "hi": "पिछले 24 घंटे में छोटे वोल्टेज झटके: {value}"
+    },
+    "thermal_load_pct": {
+      "en": "Heating of the cable or motor: {value} % of the trip level",
+      "hi": "केबल या मोटर की गर्मी: ट्रिप स्तर का {value} %",
+      "en_b": "Heating of the cable or motor: {value} % of the trip level (alarm at {baseline} %)",
+      "hi_b": "केबल या मोटर की गर्मी: ट्रिप स्तर का {value} % (अलार्म {baseline} % पर)"
+    },
+    "neutral_current_x_rated": {
+      "en": "Neutral current (× rating): {value}",
+      "hi": "न्यूट्रल करंट (रेटिंग का गुना): {value}",
+      "en_b": "Neutral current (× rating): {value} (limit {baseline})",
+      "hi_b": "न्यूट्रल करंट (रेटिंग का गुना): {value} (सीमा {baseline})"
+    },
+    "voltage_unbalance_pct": {
+      "en": "Voltage unbalance between phases: {value} %",
+      "hi": "फ़ेज़ों के बीच वोल्टेज असंतुलन: {value} %",
+      "en_b": "Voltage unbalance between phases: {value} % (limit {baseline} %)",
+      "hi_b": "फ़ेज़ों के बीच वोल्टेज असंतुलन: {value} % (सीमा {baseline} %)"
+    },
+    "phase_sequence_reversed": {
+      "en": "Phase sequence reversed: motors will run backwards",
+      "hi": "फ़ेज़ क्रम उल्टा: मोटर उल्टी घूमेंगी"
+    },
+    "phase:*": {
+      "en": "On conductor {part}",
+      "hi": "कंडक्टर {part} पर"
+    },
+    "flicker_noise_floor": {
+      "en": "Sensor noise alone would read as flicker Pst {value}: flicker not judged",
+      "hi": "केवल सेंसर का शोर फ़्लिकर Pst {value} जैसा दिखेगा: फ़्लिकर नहीं आँका गया",
+      "en_b": "Sensor noise alone would read as flicker Pst {value} (over {baseline}): flicker not judged",
+      "hi_b": "केवल सेंसर का शोर फ़्लिकर Pst {value} जैसा दिखेगा ({baseline} से ज़्यादा): फ़्लिकर नहीं आँका गया"
+    },
+    "frame_too_short": {
+      "en": "A reading too short to measure ({value} samples): skipped",
+      "hi": "बहुत छोटी रीडिंग ({value} सैंपल): छोड़ दी गई"
+    },
+    "phases_not_simultaneous": {
+      "en": "Phases not measured together ({value} ms apart): unbalance not judged",
+      "hi": "फ़ेज़ एक साथ नहीं मापे गए ({value} ms का अंतर): असंतुलन नहीं आँका गया"
+    },
+    "phase_current_lost": {
+      "en": "No current on this phase while the others carry load (single-phasing)",
+      "hi": "इस फ़ेज़ में करंट नहीं जबकि बाकी पर लोड है (सिंगल-फ़ेज़िंग)"
+    },
+    "current_unbalance_pct": {
+      "en": "Current unbalance between phases: {value} %",
+      "hi": "फ़ेज़ों के बीच करंट असंतुलन: {value} %",
+      "en_b": "Current unbalance between phases: {value} % (limit {baseline} %)",
+      "hi_b": "फ़ेज़ों के बीच करंट असंतुलन: {value} % (सीमा {baseline} %)"
+    },
+    "fall_latched": {
+      "en": "The fallen person has not been seen for {value} s: the alarm stays until someone stands on that spot",
+      "hi": "गिरा हुआ व्यक्ति {value} सेकंड से नहीं दिखा: उस जगह पर किसी के खड़े होने तक अलार्म रहेगा"
+    },
+    "zone_disarmed": {
+      "en": "Danger zone not armed: the machine is stopped",
+      "hi": "ख़तरे वाली जगह सक्रिय नहीं: मशीन बंद है"
+    },
+    "view_blind": {
+      "en": "The camera has gone blind or frozen: the fall alarm is kept",
+      "hi": "कैमरा अंधा या रुका हुआ है: गिरने का अलार्म बना रहेगा"
+    },
+    "ir_frame": {
+      "en": "Night (infrared) picture: helmet, vest and danger-zone checks are less certain",
+      "hi": "रात की (इन्फ्रारेड) तस्वीर: हेलमेट, जैकेट और ख़तरे वाली जगह की जाँच कम पक्की है"
+    },
+    "panel_temp_c": {
+      "en": "Panel temperature: {value} °C",
+      "hi": "पैनल का तापमान: {value} °C",
+      "en_b": "Panel temperature: {value} °C (limit {baseline} °C)",
+      "hi_b": "पैनल का तापमान: {value} °C (सीमा {baseline} °C)"
+    },
+    "panel_temp_missing": {
+      "en": "Panel temperature: no recent reading",
+      "hi": "पैनल का तापमान: हाल की रीडिंग नहीं"
+    },
+    "current_rise_x": {
+      "en": "Current jumped as the voltage went: {value} ×",
+      "hi": "वोल्टेज जाते ही करंट बढ़ा: {value} गुना",
+      "en_b": "Current jumped as the voltage went: {value} × (limit {baseline} ×)",
+      "hi_b": "वोल्टेज जाते ही करंट बढ़ा: {value} गुना (सीमा {baseline} गुना)"
+    },
+    "pre_fault_current_x_rated": {
+      "en": "Current before the fault (× rating): {value}",
+      "hi": "फ़ॉल्ट से पहले करंट (रेटिंग का गुना): {value}"
+    },
+    "motor_temp_c": {
+      "en": "Motor winding temperature: {value} °C",
+      "hi": "मोटर वाइंडिंग का तापमान: {value} °C",
+      "en_b": "Motor winding temperature: {value} °C (limit {baseline} °C)",
+      "hi_b": "मोटर वाइंडिंग का तापमान: {value} °C (सीमा {baseline} °C)"
+    },
+    "velocity_rms_mm_s": {
+      "en": "Vibration velocity: {value} mm/s",
+      "hi": "कंपन वेग: {value} mm/s",
+      "en_b": "Vibration velocity: {value} mm/s (small-machine ISO limit {baseline} mm/s)",
+      "hi_b": "कंपन वेग: {value} mm/s (छोटी मशीन की ISO सीमा {baseline} mm/s)"
+    },
+    "motor_temp_missing": {
+      "en": "Motor winding temperature: no recent reading",
+      "hi": "मोटर वाइंडिंग का तापमान: हाल की रीडिंग नहीं"
+    },
+    "machine_stopped": {
+      "en": "Machine stopped (run signal off): vibration not judged",
+      "hi": "मशीन बंद है (रन सिग्नल बंद): कंपन नहीं आँका गया"
+    },
+    "run_state_suspect": {
+      "en": "Run signal says stopped, but the machine vibrates as if running: check the run signal",
+      "hi": "रन सिग्नल बंद दिखा रहा है, पर मशीन चलने जैसी कंपन कर रही है: रन सिग्नल जाँचें"
+    },
+    "pressure_from_temperature_bar": {
+      "en": "Pressure from the steam temperature: {value} bar",
+      "hi": "भाप के तापमान से दबाव: {value} बार"
+    },
+    "pressure_disagrees:*": {
+      "en": "Pressure gauge {part} differs from the steam temperature by {value} bar: check the gauge",
+      "hi": "दबाव गेज {part} भाप के तापमान से {value} बार अलग है: गेज जाँचें"
+    },
+    "bump_test_overdue:*": {
+      "en": "Gas sensor {part} not bump-tested for {value} days: test it with gas",
+      "hi": "गैस सेंसर {part} की {value} दिन से गैस से जाँच नहीं हुई: जाँच करें"
+    },
+    "sensor_plugged:*": {
+      "en": "Gauge {part} has lost its process noise ({value} of normal): its impulse line may be blocked, check it",
+      "hi": "गेज {part} की सामान्य हलचल रुक गई (सामान्य का {value}): इम्पल्स लाइन बंद हो सकती है, जाँचें"
+    },
+    "cell_flat:*": {
+      "en": "Gas cell {part} has read exactly the same for {value} minutes: it may be dead, bump-test it",
+      "hi": "गैस सेल {part} {value} मिनट से बिल्कुल एक ही रीडिंग दे रहा है: खराब हो सकता है, गैस से जाँचें"
+    },
+    "o2_below_fresh_air:*": {
+      "en": "Oxygen sensor {part} reads {value} % for half an hour (fresh air is 20.9 %): check ventilation, or calibrate the sensor",
+      "hi": "ऑक्सीजन सेंसर {part} आधे घंटे से {value} % दिखा रहा है (ताज़ी हवा 20.9 %): वेंटिलेशन जाँचें या सेंसर कैलिब्रेट करें"
+    }
+  },
+  "evidence_parts": {
+    "feat": {
+      "rms": {
+        "en": "Vibration level (RMS)",
+        "hi": "कंपन स्तर (RMS)"
+      },
+      "peak": {
+        "en": "Peak vibration",
+        "hi": "सबसे ज़्यादा कंपन"
+      },
+      "crest": {
+        "en": "Crest factor",
+        "hi": "क्रेस्ट फ़ैक्टर"
+      },
+      "kurtosis": {
+        "en": "Impulsiveness (kurtosis)",
+        "hi": "झटकेदार कंपन (कर्टोसिस)"
+      },
+      "skewness": {
+        "en": "Asymmetry (skewness)",
+        "hi": "असममिति (स्क्यूनेस)"
+      },
+      "std": {
+        "en": "Vibration spread",
+        "hi": "कंपन का फैलाव"
+      },
+      "velocity_rms": {
+        "en": "Vibration velocity (RMS)",
+        "hi": "कंपन वेग (RMS)"
+      },
+      "band_*": {
+        "en": "Vibration band {n}",
+        "hi": "कंपन बैंड {n}"
+      },
+      "env_*": {
+        "en": "Impact-rhythm band {n}",
+        "hi": "झटकों की लय, बैंड {n}"
+      }
+    },
+    "how": {
+      "far_above": {
+        "en": "far above normal",
+        "hi": "सामान्य से बहुत ऊपर"
+      },
+      "above": {
+        "en": "above normal",
+        "hi": "सामान्य से ऊपर"
+      },
+      "below": {
+        "en": "below normal",
+        "hi": "सामान्य से नीचे"
+      },
+      "near": {
+        "en": "near normal",
+        "hi": "सामान्य के आसपास"
+      }
+    },
+    "sensor_suspect": {
+      "gap": {
+        "en": "readings missing",
+        "hi": "रीडिंग ग़ायब"
+      },
+      "peer_disagrees": {
+        "en": "a second sensor on this machine disagrees",
+        "hi": "इस मशीन का दूसरा सेंसर सहमत नहीं"
+      },
+      "out_of_range": {
+        "en": "readings out of range",
+        "hi": "रीडिंग सीमा से बाहर"
+      },
+      "stuck": {
+        "en": "reading stuck",
+        "hi": "रीडिंग अटकी"
+      },
+      "low_level": {
+        "en": "signal too weak",
+        "hi": "सिग्नल बहुत कमज़ोर"
+      },
+      "dc_offset": {
+        "en": "signal offset",
+        "hi": "सिग्नल में ऑफ़सेट"
+      },
+      "orientation": {
+        "en": "sensor moved or fell off (gravity reading changed)",
+        "hi": "सेंसर हिल गया या गिर गया (ग्रैविटी रीडिंग बदली)"
+      },
+      "self_test": {
+        "en": "the sensor failed its own self-test",
+        "hi": "सेंसर अपनी ही स्व-जाँच में फ़ेल हुआ"
+      },
+      "spikes": {
+        "en": "spikes",
+        "hi": "अचानक उछाल (स्पाइक)"
+      },
+      "saturated": {
+        "en": "signal clipped (saturated)",
+        "hi": "सिग्नल कटा हुआ (सैचुरेटेड)"
+      },
+      "no_voltage_with_current": {
+        "en": "no voltage although current flows (voltage sensor fault)",
+        "hi": "करंट चल रहा है पर वोल्टेज नहीं (वोल्टेज सेंसर ख़राब)"
+      }
+    },
+    "duration_class": {
+      "instantaneous": {
+        "en": "instantaneous",
+        "hi": "तात्कालिक"
+      },
+      "momentary": {
+        "en": "momentary",
+        "hi": "क्षणिक"
+      },
+      "temporary": {
+        "en": "temporary",
+        "hi": "अस्थायी"
+      },
+      "sustained": {
+        "en": "sustained",
+        "hi": "लगातार"
+      }
+    }
+  },
+  "ui": {
+    "status": {
+      "en": "Status",
+      "hi": "स्थिति"
+    },
+    "severity": {
+      "en": "Zone severity",
+      "hi": "ज़ोन की गंभीरता"
+    },
+    "of_5": {
+      "en": "{n} of 5",
+      "hi": "5 में से {n}"
+    },
+    "risk": {
+      "en": "Risk",
+      "hi": "जोखिम"
+    },
+    "risk_value": {
+      "en": "{risk} of 25 (likelihood {l} × severity {s})",
+      "hi": "25 में से {risk} (संभावना {l} × गंभीरता {s})"
+    },
+    "why": {
+      "en": "Why",
+      "hi": "कारण"
+    },
+    "contributors": {
+      "en": "Guard views behind it",
+      "hi": "इसके पीछे गार्ड की रिपोर्ट"
+    },
+    "contributor": {
+      "en": "{asset} ({guard}): {hazard}, score {score}",
+      "hi": "{asset} ({guard}): {hazard}, स्कोर {score}"
+    },
+    "contributor_elsewhere": {
+      "en": "{asset} in {zone} ({guard}): {hazard}, score {score}",
+      "hi": "{zone} में {asset} ({guard}): {hazard}, स्कोर {score}"
+    },
+    "escalated": {
+      "en": "Raised above its own risk: {rule}",
+      "hi": "अपने जोखिम से ऊपर उठाया गया: {rule}"
+    },
+    "no_data_from": {
+      "en": "No data from",
+      "hi": "इनसे डेटा नहीं"
+    },
+    "shelved_line": {
+      "en": "{asset}: {hazard}, shelved by {by} until {until}. Reason: {reason}",
+      "hi": "{asset}: {hazard}, {by} ने {until} तक रोका। कारण: {reason}"
+    },
+    "shelved_heading": {
+      "en": "Shelved alarms (still active)",
+      "hi": "रोके गए अलार्म (अब भी सक्रिय)"
+    },
+    "guard": {
+      "en": "Watched by",
+      "hi": "निगरानी"
+    },
+    "hazard": {
+      "en": "Hazard",
+      "hi": "ख़तरा"
+    },
+    "score": {
+      "en": "Score",
+      "hi": "स्कोर"
+    },
+    "confidence": {
+      "en": "Confidence",
+      "hi": "भरोसा"
+    },
+    "updated": {
+      "en": "Updated",
+      "hi": "अपडेट"
+    },
+    "seconds_ago": {
+      "en": "{s} s ago",
+      "hi": "{s} सेकंड पहले"
+    },
+    "just_now": {
+      "en": "just now",
+      "hi": "अभी"
+    },
+    "limit_in": {
+      "en": "Limit reached in",
+      "hi": "सीमा तक पहुँचने में"
+    },
+    "about_min": {
+      "en": "about {m} min",
+      "hi": "लगभग {m} मिनट"
+    },
+    "about_h": {
+      "en": "about {h} h",
+      "hi": "लगभग {h} घंटे"
+    },
+    "expired": {
+      "en": "Expired: this view is {s} s old, past its {ttl} s lifetime. It is not current.",
+      "hi": "पुरानी रिपोर्ट: {s} सेकंड पुरानी, इसकी {ttl} सेकंड की अवधि ख़त्म। यह मौजूदा नहीं है।"
+    },
+    "no_guard_view": {
+      "en": "No Guard has reported on this machine yet.",
+      "hi": "इस मशीन पर अभी तक किसी गार्ड ने रिपोर्ट नहीं दी।"
+    },
+    "no_report_yet": {
+      "en": "No Guard has reported for this zone yet.",
+      "hi": "इस ज़ोन के लिए अभी तक किसी गार्ड ने रिपोर्ट नहीं दी।"
+    },
+    "no_recent_update": {
+      "en": "No recent update from fusion (the last one was {s} s ago), so this zone's state is unknown.",
+      "hi": "फ़्यूज़न से हाल में कोई अपडेट नहीं (पिछला {s} सेकंड पहले), इसलिए इस ज़ोन की स्थिति पता नहीं।"
+    },
+    "fusion_offline_zone": {
+      "en": "Fusion is offline, so this zone's state is unknown.",
+      "hi": "फ़्यूज़न बंद है, इसलिए इस ज़ोन की स्थिति पता नहीं।"
+    },
+    "broker_lost_zone": {
+      "en": "Not connected to the broker, so this zone's state is unknown.",
+      "hi": "ब्रोकर से कनेक्शन नहीं, इसलिए इस ज़ोन की स्थिति पता नहीं।"
+    },
+    "acked_by": {
+      "en": "Acknowledged by {by} at {time}",
+      "hi": "{by} ने {time} पर स्वीकार किया"
+    },
+    "not_acked": {
+      "en": "Not acknowledged",
+      "hi": "अभी स्वीकार नहीं किया गया"
+    },
+    "acknowledge": {
+      "en": "Acknowledge",
+      "hi": "स्वीकार करें"
+    },
+    "shelve": {
+      "en": "Shelve",
+      "hi": "अस्थायी रूप से रोकें"
+    },
+    "unshelve": {
+      "en": "Unshelve",
+      "hi": "फिर चालू करें"
+    },
+    "minutes": {
+      "en": "For (minutes)",
+      "hi": "कितनी देर (मिनट)"
+    },
+    "reason": {
+      "en": "Reason",
+      "hi": "कारण"
+    },
+    "never_shelve_critical": {
+      "en": "Critical alarms can't be shelved.",
+      "hi": "गंभीर अलार्म रोके नहीं जा सकते।"
+    },
+    "operator": {
+      "en": "Operator",
+      "hi": "ऑपरेटर"
+    },
+    "sign_in": {
+      "en": "Sign in",
+      "hi": "साइन इन"
+    },
+    "sign_out": {
+      "en": "Sign out",
+      "hi": "साइन आउट"
+    },
+    "account": {
+      "en": "Operator account",
+      "hi": "ऑपरेटर अकाउंट"
+    },
+    "password": {
+      "en": "Password",
+      "hi": "पासवर्ड"
+    },
+    "signed_in_as": {
+      "en": "Signed in as {user}",
+      "hi": "{user} के रूप में साइन इन"
+    },
+    "sign_in_to_act": {
+      "en": "Sign in as an operator to acknowledge or shelve.",
+      "hi": "स्वीकार करने या रोकने के लिए ऑपरेटर के रूप में साइन इन करें।"
+    },
+    "sign_in_failed": {
+      "en": "Sign-in refused: check the account and password.",
+      "hi": "साइन इन नहीं हुआ: अकाउंट और पासवर्ड जाँचें।"
+    },
+    "signing_in": {
+      "en": "Signing in…",
+      "hi": "साइन इन हो रहा है…"
+    },
+    "done": {
+      "en": "Done.",
+      "hi": "हो गया।"
+    },
+    "refused": {
+      "en": "Refused: {reason}",
+      "hi": "मना किया गया: {reason}"
+    },
+    "no_reply": {
+      "en": "No reply from fusion. Is it running?",
+      "hi": "फ़्यूज़न से जवाब नहीं। क्या वह चल रहा है?"
+    },
+    "sending": {
+      "en": "Sending…",
+      "hi": "भेजा जा रहा है…"
+    },
+    "camera_view": {
+      "en": "Camera view",
+      "hi": "कैमरा दृश्य"
+    },
+    "camera_off": {
+      "en": "This camera does not share pictures (a privacy setting in the plant layout).",
+      "hi": "यह कैमरा तस्वीरें साझा नहीं करता (प्लांट लेआउट में निजता की सेटिंग)।"
+    },
+    "camera_sign_in": {
+      "en": "Sign in to see the camera.",
+      "hi": "कैमरा देखने के लिए साइन इन करें।"
+    },
+    "camera_waiting": {
+      "en": "Waiting for a picture from VisionGuard…",
+      "hi": "VisionGuard से तस्वीर का इंतज़ार…"
+    },
+    "camera_age": {
+      "en": "Picture from {s} s ago",
+      "hi": "{s} सेकंड पहले की तस्वीर"
+    },
+    "camera_stale": {
+      "en": "No new picture for {s} s: the camera or VisionGuard may be down. This is NOT the current view.",
+      "hi": "{s} सेकंड से कोई नई तस्वीर नहीं: कैमरा या VisionGuard बंद हो सकता है। यह अभी का दृश्य नहीं है।"
+    },
+    "camera_alt": {
+      "en": "Latest picture from {camera}, people boxed by state",
+      "hi": "{camera} की ताज़ा तस्वीर, लोग अपनी स्थिति के अनुसार घेरे में"
+    },
+    "camera_legend": {
+      "en": "Boxes: grey ok, yellow no PPE, orange in the danger zone, red fallen; red dashed: a fall latched where nobody is seen now.",
+      "hi": "घेरे: स्लेटी ठीक, पीला PPE नहीं, नारंगी खतरे के क्षेत्र में, लाल गिरा हुआ; लाल टूटी रेखा: गिरावट दर्ज है पर वहाँ अभी कोई नहीं दिखता।"
+    },
+    "clear_latch": {
+      "en": "Clear fall latch",
+      "hi": "गिरावट का अलार्म हटाएँ"
+    },
+    "clear_latch_warn": {
+      "en": "The camera lost sight of a fallen person, so the fall stays raised. Clear it only after someone has checked the spot in person.",
+      "hi": "कैमरे की नज़र से गिरा हुआ व्यक्ति छूट गया है, इसलिए अलार्म बना रहता है। किसी के मौके पर जाकर जाँचने के बाद ही इसे हटाएँ।"
+    },
+    "clear_latch_confirm": {
+      "en": "Yes, clear the fall latch",
+      "hi": "हाँ, गिरावट का अलार्म हटाएँ"
+    },
+    "cancel": {
+      "en": "Cancel",
+      "hi": "रद्द करें"
+    },
+    "no_reply_vision": {
+      "en": "No reply from VisionGuard. Is it running?",
+      "hi": "VisionGuard से जवाब नहीं। क्या वह चल रहा है?"
+    },
+    "select_hint": {
+      "en": "Click a zone on the drawing to see why it has its colour.",
+      "hi": "ज़ोन का रंग क्यों है, यह देखने के लिए नक्शे पर ज़ोन चुनें।"
+    },
+    "select_title": {
+      "en": "Select a zone or machine",
+      "hi": "कोई ज़ोन या मशीन चुनें"
+    },
+    "alert_log": {
+      "en": "Alert log",
+      "hi": "अलर्ट लॉग"
+    },
+    "no_alerts": {
+      "en": "No alerts yet.",
+      "hi": "अभी कोई अलर्ट नहीं।"
+    },
+    "attention_title": {
+      "en": "Sensors needing attention",
+      "hi": "जिन सेंसरों को जाँचना है"
+    },
+    "broker_connected": {
+      "en": "Broker connected",
+      "hi": "ब्रोकर जुड़ा है"
+    },
+    "broker_retrying": {
+      "en": "Broker disconnected: retrying",
+      "hi": "ब्रोकर से कनेक्शन टूटा: फिर कोशिश"
+    },
+    "fusion_online": {
+      "en": "Fusion online",
+      "hi": "फ़्यूज़न चालू"
+    },
+    "fusion_offline": {
+      "en": "Fusion offline: zones show No data",
+      "hi": "फ़्यूज़न बंद: ज़ोन में डेटा नहीं"
+    },
+    "guards_none": {
+      "en": "Guards: none reporting",
+      "hi": "गार्ड: कोई रिपोर्ट नहीं"
+    },
+    "guards_offline": {
+      "en": "Offline: {list}",
+      "hi": "बंद: {list}"
+    },
+    "guards_online": {
+      "en": "Guards online: {list}",
+      "hi": "चालू गार्ड: {list}"
+    },
+    "plant_failed": {
+      "en": "The plant layout failed to load, so nothing can be shown. Check `python -m twin` in its terminal.",
+      "hi": "प्लांट का नक्शा लोड नहीं हुआ, इसलिए कुछ नहीं दिखाया जा सकता। टर्मिनल में `python -m twin` जाँचें।"
+    },
+    "mqtt_failed": {
+      "en": "The MQTT library failed to load.",
+      "hi": "MQTT लाइब्रेरी लोड नहीं हुई।"
+    },
+    "zone_now": {
+      "en": "{zone}: now {level}",
+      "hi": "{zone}: अब {level}"
+    },
+    "language": {
+      "en": "हिंदी",
+      "hi": "English"
+    },
+    "map_label": {
+      "en": "Plant floor map, zones coloured by alert level",
+      "hi": "प्लांट का नक्शा, ज़ोन का रंग अलर्ट स्तर के अनुसार"
+    },
+    "machines_cameras": {
+      "en": "Machines and cameras",
+      "hi": "मशीनें और कैमरे"
+    },
+    "back_to": {
+      "en": "Back to {zone}",
+      "hi": "{zone} पर वापस"
+    },
+    "sound_off": {
+      "en": "Sound: off",
+      "hi": "आवाज़: बंद"
+    },
+    "sound_on": {
+      "en": "Sound: on",
+      "hi": "आवाज़: चालू"
+    },
+    "sound_hint": {
+      "en": "Turn on to hear new Warning and Critical alarms until they are acknowledged.",
+      "hi": "नए चेतावनी और गंभीर अलार्म स्वीकार होने तक सुनने के लिए चालू करें।"
+    },
+    "acked_entry": {
+      "en": "{zone}: acknowledged by {by}",
+      "hi": "{zone}: {by} ने स्वीकार किया"
+    },
+    "signed_out_idle": {
+      "en": "Signed out after {m} minutes without use.",
+      "hi": "{m} मिनट तक इस्तेमाल न होने पर साइन आउट किया गया।"
+    },
+    "sim_title": {
+      "en": "Simulation",
+      "hi": "सिमुलेशन"
+    },
+    "sim_hint": {
+      "en": "Sends a fault to a simulated sensor. Not plant data. Needs an operator sign-in.",
+      "hi": "सिम्युलेटेड सेंसर में गड़बड़ी भेजता है। यह प्लांट का डेटा नहीं है। ऑपरेटर साइन-इन ज़रूरी है।"
+    },
+    "sim_target": {
+      "en": "Machine",
+      "hi": "मशीन"
+    },
+    "sim_fault": {
+      "en": "Fault",
+      "hi": "गड़बड़ी"
+    },
+    "sim_group_machine": {
+      "en": "Machine or process event",
+      "hi": "मशीन या प्रक्रिया की घटना"
+    },
+    "sim_group_sensor": {
+      "en": "Sensor (instrument fault)",
+      "hi": "सेंसर (उपकरण की गड़बड़ी)"
+    },
+    "sim_duration": {
+      "en": "Duration in seconds (empty: until cleared)",
+      "hi": "अवधि सेकंड में (ख़ाली: हटाने तक)"
+    },
+    "sim_inject": {
+      "en": "Inject fault",
+      "hi": "गड़बड़ी डालें"
+    },
+    "sim_clear": {
+      "en": "Clear faults",
+      "hi": "गड़बड़ी हटाएँ"
+    },
+    "sim_none": {
+      "en": "No simulator is configured (sim/config.yaml).",
+      "hi": "कोई सिम्युलेटर सेट नहीं है (sim/config.yaml)।"
+    },
+    "sim_not_connected": {
+      "en": "Not sent: the broker is not connected.",
+      "hi": "नहीं भेजा: ब्रोकर से कनेक्शन नहीं।"
+    },
+    "sim_sign_in": {
+      "en": "Not sent: sign in as an operator first (the broker refuses anonymous commands).",
+      "hi": "नहीं भेजा: पहले ऑपरेटर के रूप में साइन इन करें (ब्रोकर बिना नाम के आदेश नहीं लेता)।"
+    },
+    "sim_not_running": {
+      "en": "Not sent: no simulator is running for this machine. Start it with: uv run python -m sim run",
+      "hi": "नहीं भेजा: इस मशीन का सिम्युलेटर नहीं चल रहा। चालू करें: uv run python -m sim run"
+    },
+    "sim_sent": {
+      "en": "Sent to {asset}.",
+      "hi": "{asset} को भेजा गया।"
+    },
+    "sim_nobody": {
+      "en": "Not delivered: no simulator is listening for this machine (the broker had no subscriber).",
+      "hi": "नहीं पहुँचा: इस मशीन का कोई सिम्युलेटर नहीं सुन रहा (ब्रोकर पर कोई सब्सक्राइबर नहीं)।"
+    },
+    "sim_failed": {
+      "en": "Not delivered: {reason}",
+      "hi": "नहीं पहुँचा: {reason}"
+    },
+    "view_group": {
+      "en": "Camera",
+      "hi": "कैमरा"
+    },
+    "view_orbit": {
+      "en": "Orbit",
+      "hi": "घुमाएँ"
+    },
+    "view_walk": {
+      "en": "Walk",
+      "hi": "चलें"
+    },
+    "view_plan": {
+      "en": "Plan",
+      "hi": "नक्शा"
+    },
+    "next_alarm": {
+      "en": "Go to next alarm",
+      "hi": "अगले अलार्म पर जाएँ"
+    },
+    "next_alarm_n": {
+      "en": "Go to next alarm ({n})",
+      "hi": "अगले अलार्म पर जाएँ ({n})"
+    },
+    "demo_notice": {
+      "en": "Demo replay: made-up events to show the twin. This is not data from the plant.",
+      "hi": "डेमो: ट्विन दिखाने के लिए बनाई गई घटनाएँ। यह प्लांट का डेटा नहीं है।"
+    },
+    "demo_start": {
+      "en": "Replay a demo",
+      "hi": "डेमो चलाएँ"
+    },
+    "demo_stop": {
+      "en": "Stop the demo",
+      "hi": "डेमो रोकें"
+    },
+    "notice_no_broker": {
+      "en": "Not connected to the plant broker on {host}. Start the stack, or replay a demo.",
+      "hi": "{host} पर प्लांट ब्रोकर से कनेक्शन नहीं। सिस्टम चालू करें, या डेमो चलाएँ।"
+    },
+    "notice_no_fusion": {
+      "en": "Connected, but fusion is not running, so no zone has live data. Start fusion, or replay a demo.",
+      "hi": "कनेक्शन है, पर फ़्यूज़न नहीं चल रहा, इसलिए किसी ज़ोन का लाइव डेटा नहीं। फ़्यूज़न चालू करें, या डेमो चलाएँ।"
+    },
+    "walk_hint": {
+      "en": "W A S D to move, mouse to look, Shift to hurry. Esc to stop walking.",
+      "hi": "चलने के लिए W A S D, देखने के लिए माउस, तेज़ चलने के लिए Shift। रुकने के लिए Esc।"
+    },
+    "close_details": {
+      "en": "Close details",
+      "hi": "विवरण बंद करें"
+    },
+    "open_2d": {
+      "en": "Open the SOC",
+      "hi": "SOC खोलें"
+    },
+    "sound_blocked": {
+      "en": "Sound blocked: click to resume",
+      "hi": "आवाज़ रुकी है: फिर चालू करने के लिए क्लिक करें"
+    },
+    "never_shelve_escalated": {
+      "en": "Escalated alarms can't be shelved: fix the cause first.",
+      "hi": "बढ़ाए गए अलार्म रोके नहीं जा सकते: पहले कारण ठीक करें।"
+    },
+    "report_draft": {"en": "Report draft", "hi": "रिपोर्ट मसौदा"},
+    "retire_source": {
+      "en": "Out of service (sensor dead or removed)",
+      "hi": "सेवा से बाहर (सेंसर ख़राब या हटाया गया)"
+    }
+  },
+  "sim_faults": {
+    "inner_race_007": {
+      "en": "Bearing inner race, small defect",
+      "hi": "बेयरिंग इनर रेस, छोटा दोष"
+    },
+    "inner_race_014": {
+      "en": "Bearing inner race, medium defect",
+      "hi": "बेयरिंग इनर रेस, मध्यम दोष"
+    },
+    "inner_race_021": {
+      "en": "Bearing inner race, large defect",
+      "hi": "बेयरिंग इनर रेस, बड़ा दोष"
+    },
+    "ball_007": {
+      "en": "Bearing ball, small defect",
+      "hi": "बेयरिंग बॉल, छोटा दोष"
+    },
+    "ball_014": {
+      "en": "Bearing ball, medium defect",
+      "hi": "बेयरिंग बॉल, मध्यम दोष"
+    },
+    "ball_021": {
+      "en": "Bearing ball, large defect",
+      "hi": "बेयरिंग बॉल, बड़ा दोष"
+    },
+    "outer_race_007": {
+      "en": "Bearing outer race, small defect",
+      "hi": "बेयरिंग आउटर रेस, छोटा दोष"
+    },
+    "outer_race_021": {
+      "en": "Bearing outer race, large defect",
+      "hi": "बेयरिंग आउटर रेस, बड़ा दोष"
+    },
+    "pq:sag": {
+      "en": "Voltage sag (dip)",
+      "hi": "वोल्टेज गिरावट (सैग)"
+    },
+    "pq:swell": {
+      "en": "Voltage swell",
+      "hi": "वोल्टेज बढ़ना (स्वेल)"
+    },
+    "pq:interruption": {
+      "en": "Supply interruption",
+      "hi": "बिजली आपूर्ति में रुकावट"
+    },
+    "pq:harmonics": {
+      "en": "Harmonic distortion",
+      "hi": "हार्मोनिक विकृति"
+    },
+    "pq:flicker": {
+      "en": "Voltage flicker",
+      "hi": "वोल्टेज फ़्लिकर"
+    },
+    "pq:transient": {
+      "en": "Voltage transient (spike)",
+      "hi": "वोल्टेज ट्रांज़िएंट (झटका)"
+    },
+    "pq:unbalance": {
+      "en": "Phase unbalance (3-phase)",
+      "hi": "फ़ेज़ असंतुलन (3-फ़ेज़)"
+    },
+    "load:overload": {
+      "en": "Overload",
+      "hi": "ओवरलोड"
+    },
+    "load:short_circuit": {
+      "en": "Short circuit",
+      "hi": "शॉर्ट सर्किट"
+    },
+    "load:inrush": {
+      "en": "Motor start inrush (normal)",
+      "hi": "मोटर शुरू होने का इनरश (सामान्य)"
+    },
+    "load:arc": {
+      "en": "Arcing fault",
+      "hi": "आर्किंग दोष"
+    },
+    "load:leakage": {
+      "en": "Earth leakage current",
+      "hi": "अर्थ लीकेज करंट"
+    },
+    "load:rectifier": {
+      "en": "Rectifier load (healthy, not a hazard)",
+      "hi": "रेक्टिफ़ायर लोड (सामान्य, ख़तरा नहीं)"
+    },
+    "load:neutral": {
+      "en": "Neutral overcurrent (3-phase)",
+      "hi": "न्यूट्रल में ज़्यादा करंट (3-फ़ेज़)"
+    },
+    "air:solvent_leak": {
+      "en": "Solvent vapour leak",
+      "hi": "सॉल्वेंट वाष्प का रिसाव"
+    },
+    "air:co_buildup": {
+      "en": "Carbon monoxide build-up",
+      "hi": "कार्बन मोनोऑक्साइड जमा होना"
+    },
+    "air:h2s_release": {
+      "en": "Hydrogen sulphide release",
+      "hi": "हाइड्रोजन सल्फ़ाइड का रिसाव"
+    },
+    "air:o2_depletion": {
+      "en": "Oxygen depletion",
+      "hi": "ऑक्सीजन की कमी"
+    },
+    "air:smoke": {
+      "en": "Smoke",
+      "hi": "धुआँ"
+    },
+    "air:heat": {
+      "en": "Heat and humidity",
+      "hi": "गर्मी और नमी"
+    },
+    "boiler:feedwater_loss": {
+      "en": "Feedwater loss",
+      "hi": "फ़ीडवॉटर बंद होना"
+    },
+    "boiler:pressure_creep": {
+      "en": "Pressure creeping up",
+      "hi": "दबाव धीरे-धीरे बढ़ना"
+    },
+    "boiler:level_stuck": {
+      "en": "Level gauge stuck",
+      "hi": "लेवल गेज अटका"
+    },
+    "bias": {
+      "en": "Sensor offset",
+      "hi": "सेंसर ऑफ़सेट"
+    },
+    "gain": {
+      "en": "Sensor gain error",
+      "hi": "सेंसर गेन त्रुटि"
+    },
+    "drift": {
+      "en": "Sensor drift",
+      "hi": "सेंसर ड्रिफ़्ट"
+    },
+    "noise": {
+      "en": "Sensor noise",
+      "hi": "सेंसर शोर"
+    },
+    "spike": {
+      "en": "Sensor spikes",
+      "hi": "सेंसर में झटके"
+    },
+    "stuck": {
+      "en": "Stuck reading",
+      "hi": "अटकी रीडिंग"
+    },
+    "dropout": {
+      "en": "Sensor dropout (no data)",
+      "hi": "सेंसर बंद (डेटा नहीं)"
+    },
+    "load:hot_joint": {
+      "en": "Loose, overheating joint in the panel",
+      "hi": "पैनल में ढीला, गर्म होता जोड़"
+    },
+    "load:limited_short": {
+      "en": "Short circuit on an inverter/UPS supply (current-limited)",
+      "hi": "इन्वर्टर/UPS सप्लाई पर शॉर्ट सर्किट (सीमित करंट)"
+    },
+    "motor:fan_failure": {
+      "en": "Motor cooling fan failed",
+      "hi": "मोटर का कूलिंग पंखा खराब"
+    },
+    "motor:overload": {
+      "en": "Motor overloaded (jammed load)",
+      "hi": "मोटर पर ज़्यादा भार (अटका हुआ लोड)"
+    },
+    "run:stop": {
+      "en": "Machine stopped (parked / e-stop / lock-out)",
+      "hi": "मशीन बंद (खड़ी / आपात स्टॉप / लॉक-आउट)"
+    },
+    "run:start": {
+      "en": "Machine running (scheduled stop skipped)",
+      "hi": "मशीन चालू (तय रुकावट छोड़ी गई)"
+    },
+    "air:o2_enrichment": {
+      "en": "Oxygen enrichment",
+      "hi": "ऑक्सीजन ज़्यादा"
+    },
+    "boiler:pressure_stuck": {
+      "en": "Pressure gauge stuck",
+      "hi": "दबाव गेज अटका"
+    },
+    "boiler:load_rise": {
+      "en": "Steam demand jumps (swell)",
+      "hi": "भाप की माँग अचानक बढ़ी (स्वेल)"
+    },
+    "boiler:load_drop": {
+      "en": "Steam demand drops (shrink)",
+      "hi": "भाप की माँग अचानक घटी (श्रिंक)"
+    },
+    "selftest_fail": {
+      "en": "Accelerometer damaged (self-test fails)",
+      "hi": "एक्सेलेरोमीटर ख़राब (सेल्फ़-टेस्ट फ़ेल)"
+    },
+    "detached": {
+      "en": "Vibration sensor fell off the machine",
+      "hi": "वाइब्रेशन सेंसर मशीन से गिर गया"
+    },
+    "mount_loose": {
+      "en": "Vibration sensor mount loose",
+      "hi": "वाइब्रेशन सेंसर का माउंट ढीला"
+    },
+    "ct_open": {
+      "en": "Current clamp (CT) disconnected",
+      "hi": "करंट क्लैम्प (CT) का तार निकला"
+    },
+    "ct_unclamped": {
+      "en": "Current clamp (CT) not fully closed",
+      "hi": "करंट क्लैम्प (CT) पूरा बंद नहीं"
+    },
+    "ct_both_conductors": {
+      "en": "Current clamp (CT) around both wires",
+      "hi": "करंट क्लैम्प (CT) दोनों तारों पर"
+    },
+    "ds18b20_reset85": {
+      "en": "Temperature chip resets (reads 85 °C)",
+      "hi": "तापमान चिप रीसेट हो रही (85 °C दिखाती)"
+    },
+    "probe_off": {
+      "en": "Temperature probe came off",
+      "hi": "तापमान प्रोब निकल गया"
+    },
+    "mq_heater_fail": {
+      "en": "MQ gas sensor heater failed",
+      "hi": "MQ गैस सेंसर का हीटर ख़राब"
+    },
+    "cell_dead": {
+      "en": "Gas cell dead (reads clean air)",
+      "hi": "गैस सेल ख़त्म (साफ़ हवा दिखाता)"
+    },
+    "loop_ne43": {
+      "en": "4-20 mA transmitter reports a failure",
+      "hi": "4-20 mA ट्रांसमीटर ख़राबी बता रहा"
+    },
+    "impulse_plugged": {
+      "en": "Transmitter impulse line blocked",
+      "hi": "ट्रांसमीटर की इम्पल्स लाइन जाम"
+    },
+    "node_brownout": {
+      "en": "Sensor node power dip (restarts)",
+      "hi": "सेंसर नोड की बिजली गिरी (रीस्टार्ट)"
+    }
+  },
+  "health": {
+    "ok": {
+      "en": "Sensor OK",
+      "hi": "सेंसर ठीक"
+    },
+    "suspect": {
+      "en": "Sensor suspect",
+      "hi": "सेंसर पर शक"
+    },
+    "failed": {
+      "en": "Sensor failed",
+      "hi": "सेंसर ख़राब"
+    },
+    "unknown": {
+      "en": "Sensor state unknown",
+      "hi": "सेंसर की हालत पता नहीं"
+    }
+  },
+  "health_reasons": {
+    "self_test_failed": {
+      "en": "the sensor's own self-test failed",
+      "hi": "सेंसर का अपना सेल्फ़-टेस्ट फ़ेल"
+    },
+    "loop_failure": {
+      "en": "the transmitter signals a failure (4-20 mA loop)",
+      "hi": "ट्रांसमीटर ख़राबी का सिग्नल दे रहा (4-20 mA लूप)"
+    },
+    "node_reset": {
+      "en": "the sensor node restarted",
+      "hi": "सेंसर नोड रीस्टार्ट हुआ"
+    },
+    "power_on_value": {
+      "en": "reads its power-on value, not a measurement",
+      "hi": "चालू होने वाली वैल्यू दिखा रहा, असली माप नहीं"
+    },
+    "node_fault": {
+      "en": "several sensors on its node stopped together: check the node (power, wiring), not the machine",
+      "hi": "इसके नोड के कई सेंसर एक साथ बंद हुए: मशीन नहीं, नोड (बिजली, वायरिंग) जाँचें"
+    },
+    "state_disagrees": {
+      "en": "disagrees with the machine's other sensors on whether it is running: check the sensor (or the drive, e.g. a broken coupling)",
+      "hi": "मशीन चल रही है या नहीं, इस पर बाक़ी सेंसरों से अलग: सेंसर जाँचें (या ड्राइव, जैसे टूटा कपलिंग)"
+    },
+    "residual_alone": {
+      "en": "alone departs from what the machine's other sensors imply",
+      "hi": "अकेला ही उससे हट रहा जो मशीन के बाक़ी सेंसर बताते हैं"
+    },
+    "misses_shared_sag": {
+      "en": "missed a voltage dip that the other panels on the same supply saw",
+      "hi": "उसी सप्लाई के बाक़ी पैनलों ने वोल्टेज गिरावट देखी, इसने नहीं"
+    },
+    "off_supply": {
+      "en": "reads above the other panels on the same supply: calibration check due",
+      "hi": "उसी सप्लाई के बाक़ी पैनलों से ज़्यादा पढ़ रहा: कैलिब्रेशन जाँच ज़रूरी"
+    },
+    "follows_ambient": {
+      "en": "reads like room air, not the running machine: the probe may have come off",
+      "hi": "चलती मशीन नहीं, कमरे की हवा जैसा पढ़ रहा: प्रोब शायद निकल गया"
+    }
+  }
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EnerShield · Commissioning walk</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="walk.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module" src="walk.js"></script>
+</head>
+<body>
+<header class="status">
+  <a class="brand" href="index.html" title="Back to the SOC">
+    <img src="logo.svg" alt="" width="26" height="26">
+    <span>EnerShield</span><em class="soc">Walk</em>
+  </a>
+  <span class="right">
+    <button id="open-live" class="pill" type="button" title="Start from the layout this server is running">Open live</button>
+    <label class="pill filepick" title="A plant .json, optionally with its .plan.json">Open file<input id="open-file" type="file" accept=".json,application/json" multiple></label>
+    <span class="op">
+      <button id="save-toggle" class="pill" type="button" aria-expanded="false" aria-controls="save-pop">Save</button>
+      <form id="save-pop" class="op-pop" hidden>
+        <h2>Save as a new layout</h2>
+        <p class="hint">Written to <code>layouts/&lt;name&gt;.json</code> on the server; existing files are never overwritten.</p>
+        <label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]{0,63}" placeholder="acme-unit-2"></label>
+        <label>Operator account <input name="user" required autocomplete="username"></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Save</button>
+        <p id="save-msg" class="hint" role="status"></p>
+      </form>
+    </span>
+  </span>
+</header>
+<main class="walk">
+  <section class="mapbox" aria-label="Plant map, top view, metres">
+    <svg id="wmap" role="application" aria-label="Plant map: tap to pick points"></svg>
+    <p id="hint" class="maphint" role="status"></p>
+  </section>
+  <section class="steps">
+    <p id="mode" class="mode" role="status"></p>
+
+    <h3>1 · Align <span id="align-state" class="state"></span></h3>
+    <div class="btns">
+      <button type="button" data-pick="A">Reference A on map</button>
+      <button type="button" data-pick="B">Reference B on map</button>
+      <button type="button" data-pick="C" title="Optional: a third known point, to measure the error">Check point C</button>
+    </div>
+    <p class="hint small">Pick two points you can find on the floor (pillar or wall corners: picks snap to zone corners), 10 m or more apart. Then start AR and tap each on the floor.</p>
+    <div class="btns"><button id="ar-start" type="button" class="go" hidden>Start AR</button></div>
+
+    <h3>2 · Machine</h3>
+    <div class="grid2">
+      <label>Node id <input id="node" placeholder="printed under the QR" autocomplete="off" spellcheck="false"></label>
+      <button id="scan" type="button" hidden>Scan QR</button>
+      <label>Guard <select id="kit"></select></label>
+      <label id="kind-row">Kind <select id="kind"></select></label>
+      <label>Name <input id="name" placeholder="e.g. Feed pump 2"></label>
+      <label id="source-row" hidden>Camera source <input id="source" placeholder="secret:cam-5 or rtsp://…"></label>
+    </div>
+    <div class="btns">
+      <button id="place" type="button" class="go">Place: tap its base</button>
+      <button id="move" type="button" disabled title="Select a machine or camera on the map or in the list first">Move selected</button>
+    </div>
+
+    <h3>3 · Review <span id="check" class="state">not checked</span></h3>
+    <ol id="done" class="done"></ol>
+    <div class="btns"><button id="undo" type="button">Undo</button></div>
+    <ul id="errors" class="errors"></ul>
+  </section>
+</main>
+
+<div id="ar-ui" class="ar-ui" hidden>
+  <p id="ar-prompt" class="ar-prompt" role="status"></p>
+  <label class="ar-node">Node <input id="ar-node" autocomplete="off" spellcheck="false"></label>
+  <div class="btns">
+    <button type="button" data-ar="A">Tap A</button>
+    <button type="button" data-ar="B">Tap B</button>
+    <button type="button" data-ar="C">Check C</button>
+    <button id="ar-scan" type="button" hidden>Scan QR</button>
+    <button type="button" data-ar="place" class="go">Place</button>
+    <button type="button" data-ar="move">Move</button>
+    <button id="ar-undo" type="button">Undo</button>
+    <button id="ar-exit" type="button">Exit AR</button>
+  </div>
+  <label class="small"><input id="reproject" type="checkbox" checked> On re-align, move what I placed since the last alignment</label>
+</div>
+
+<dialog id="scanner">
+  <video id="cam" playsinline muted></video>
+  <p class="hint">Point at the node's QR code.</p>
+  <button id="scan-close" type="button">Close</button>
+</dialog>
+</body>
+</html>

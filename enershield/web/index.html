@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnerShield SOC · Safety Operations Center</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<!-- local copy (vendor/README.md): an offline control room has no CDN -->
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="status">
+  <a class="brand" href="home/" title="EnerShield home">
+    <img src="logo.svg" alt="" width="26" height="26">
+    <span>EnerShield</span><em class="soc">SOC</em>
+  </a>
+  <h1 id="plant-name">Plant twin</h1>
+  <span class="chips">
+    <span id="conn" class="pill">Connecting to broker…</span>
+    <span id="fusion" class="pill">Fusion: no data</span>
+    <span id="guards" class="pill">Guards: none reporting</span>
+  </span>
+  <span class="right">
+    <time id="clock" class="clock"></time>
+    <button id="sound" class="pill sound" type="button" aria-pressed="false">Sound: off</button>
+    <button id="lang" class="pill lang" type="button" lang="hi" hidden>हिंदी</button>
+    <span class="op">
+      <button id="op-toggle" class="pill op-toggle" type="button" aria-expanded="false" aria-controls="op-pop">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>
+        <span id="op-label">Operator</span>
+      </button>
+      <div id="op-pop" class="op-pop" hidden><div id="operator"></div></div>
+    </span>
+  </span>
+</header>
+<!-- the only live region: announces zone level changes and lost connections, nothing else -->
+<p id="announce" class="sr-only" aria-live="polite"></p>
+<p id="fatal" class="fatal" role="alert" hidden></p>
+
+<div class="shell">
+  <nav class="side" aria-label="Views">
+    <p class="side__h">Plant</p>
+    <ul id="nav"></ul>
+    <section class="side-log" aria-label="Alert log">
+      <h2 id="log-title" class="side__h">Alert log</h2>
+      <ol id="feed" reversed></ol>
+      <p id="feed-empty" class="hint">No alerts yet.</p>
+    </section>
+    <section class="side-health" aria-label="Sensors needing attention" hidden>
+      <h2 id="health-title" class="side__h">Sensors needing attention</h2>
+      <ul id="health"></ul>
+    </section>
+    <div class="side__foot">
+      <p class="side__h">Data</p>
+      <dl class="mini">
+        <dt>Events / min</dt><dd id="k-rate">0</dd>
+        <dt>Events received</dt><dd id="k-total">0</dd>
+        <dt>Monitoring for</dt><dd id="k-up">–</dd>
+        <dt>Assets watched</dt><dd id="k-assets">–</dd>
+      </dl>
+    </div>
+  </nav>
+
+  <main>
+    <section class="kpis" aria-label="Plant summary">
+      <div class="kpi"><span>Plant risk</span><b id="k-risk">–</b><small id="k-risk-sub">of 25</small></div>
+      <div class="kpi"><span>Active alerts</span><b id="k-alerts">0</b><small id="k-alerts-sub">zones above normal</small></div>
+      <div class="kpi"><span>Guards online</span><b id="k-guards">0/5</b><small id="k-guards-sub">reporting now</small></div>
+      <div class="kpi"><span>Highest score</span><b id="k-top">–</b><small id="k-top-sub">no data</small></div>
+      <div class="kpi kpi--spark"><span>Score · 10 min</span><svg id="k-spark" viewBox="0 0 200 40" preserveAspectRatio="none"></svg></div>
+    </section>
+
+    <section class="panel drawing" aria-label="Plant floor map">
+      <header class="panel__h">
+        <h2 id="view-title">Floor plan</h2>
+        <span id="zone-tabs" class="zone-tabs"></span>
+        <p class="legend" id="legend"></p>
+      </header>
+      <svg id="map" role="group" aria-label="Plant floor map, zones coloured by alert level"></svg>
+      <div class="mapctl" role="group" aria-label="Zoom the floor plan">
+        <button type="button" id="zoom-in" title="Zoom in (or scroll)">+</button>
+        <button type="button" id="zoom-out" title="Zoom out">−</button>
+        <button type="button" id="zoom-fit" title="Fit the view">⤢</button>
+        <button type="button" id="strip-toggle" aria-expanded="true" title="Hide the graphs (bigger floor plan)">▭</button>
+      </div>
+    </section>
+
+    <section class="panel strip" aria-label="Guards">
+      <div id="strip" class="strip__body"></div>
+      <section class="sim" aria-labelledby="sim-title" hidden>
+        <h2 id="sim-title">Simulation</h2>
+        <p class="hint" id="sim-hint">Sends a fault to a simulated sensor. Not plant data. Needs an operator sign-in.</p>
+        <form id="sim-form">
+          <label><span id="sim-target-label">Machine</span> <select id="sim-target"></select></label>
+          <label><span id="sim-fault-label">Fault</span> <select id="sim-fault"></select></label>
+          <label><span id="sim-duration-label">Duration in seconds (empty: until cleared)</span>
+            <input id="sim-duration" type="number" min="1" max="3600" inputmode="numeric"></label>
+          <div class="buttons">
+            <button type="submit" id="sim-inject">Inject fault</button>
+            <button type="button" id="sim-clear">Clear faults</button>
+          </div>
+          <p id="sim-result" role="status"></p>
+        </form>
+      </section>
+    </section>
+
+    <aside class="panel detail" aria-label="Selected zone or machine">
+      <h2 id="detail-title">Select a zone or machine</h2>
+      <!-- a selected camera comes first, so its picture is in view without scrolling -->
+      <section id="camera" class="camera" aria-labelledby="camera-title" hidden></section>
+      <div id="detail-body"><p class="hint">Click a zone on the drawing to see why it has its colour.</p></div>
+      <div id="detail-actions"></div>
+    </aside>
+
+  </main>
+</div>
+</body>
+</html>
