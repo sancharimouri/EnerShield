@@ -482,13 +482,17 @@ def devices(seed=42) -> list[Device]:
     return devices
 
 
-TOUR = [   # (seconds into the loop, asset, label): one real fault per zone in turn, each cleared again
+TOUR = [   # (seconds into the loop, asset, label[, size]): faults in every zone, each long enough to alarm, then cleared.
+    # Measured first alarm: bearing 4 s, arc 0 s, solvent leak 50 % LEL 71 s, feedwater loss 90 s, hot joint 133 s,
+    # pressure creep 53 s, leakage 1 s. Each zone's first fault is its Inject button (120 s). One gas fault per loop:
+    # the room takes minutes to air out (the zone is Normal again at about 380 s).
+    # Not here: motor winding heat (fan failure, overload) takes many minutes; play it, and CO, from the console.
     (0, "motor-1", "clear"), (0, "panel-2", "clear"), (0, "air-node-1", "clear"), (0, "boiler-1", "clear"),
-    (30, "motor-1", "inner_race_014"), (70, "panel-2", "load:hot_joint"), (110, "air-node-1", "air:solvent_leak"),
-    (150, "boiler-1", "boiler:feedwater_loss"), (190, "motor-1", "clear"), (220, "panel-2", "clear"),
-    (250, "air-node-1", "clear"), (280, "boiler-1", "clear"), (310, "motor-1", "motor:fan_failure"),
-    (340, "air-node-1", "air:co_buildup"), (400, "motor-1", "clear"), (420, "air-node-1", "clear"),
-    (450, "panel-2", "pq:sag"), (510, "panel-2", "clear"),
+    (30, "motor-1", "inner_race_014"), (40, "panel-2", "load:arc"), (90, "air-node-1", "air:solvent_leak", {"pct_lel": 50.0}),
+    (100, "panel-2", "clear"), (150, "motor-1", "clear"), (150, "boiler-1", "boiler:feedwater_loss"),
+    (220, "air-node-1", "clear"), (270, "panel-2", "load:hot_joint"), (300, "boiler-1", "clear"),
+    (360, "boiler-1", "boiler:pressure_creep"), (420, "panel-2", "clear"), (450, "panel-2", "load:leakage"),
+    (470, "boiler-1", "clear"), (510, "panel-2", "clear"),
 ]
 TOUR_S = 540
 
@@ -502,7 +506,7 @@ def run(speed=1.0, tour=False, seed=42):
     t0, start = time.monotonic(), time.time()
     print(f"simulating {len(devices)} devices at {speed}x; inject with: python -m enershield.sim inject ASSET LABEL", flush=True)
     for n in range(10 ** 9):
-        commands = [(a, lab, None) for at, a, lab in TOUR if tour and n % TOUR_S == at]
+        commands = [(t[1], t[2], {"params": t[3]} if len(t) > 3 else None) for t in TOUR if tour and n % TOUR_S == t[0]]
         while not inbox.empty():
             c = inbox.get()
             commands.append((c["asset"], c["label"], c))

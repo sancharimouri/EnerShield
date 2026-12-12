@@ -426,10 +426,10 @@ def zone_faults():
     from enershield.sim import TOUR
     where = {a["id"]: (z["id"], a["sensors"][0]["id"]) for z in plant()["zones"] for a in z["assets"] if a["sensors"]}
     out = {}
-    for _, asset, label in TOUR:
+    for _, asset, label, *params in TOUR:
         z, sensor = where.get(asset, (None, None))
         if label != "clear" and z and z not in out:
-            out[z] = {"zone": z, "asset": asset, "sensor": sensor, "label": label}
+            out[z] = {"zone": z, "asset": asset, "sensor": sensor, "label": label, "params": params[0] if params else {}}
     return out
 
 

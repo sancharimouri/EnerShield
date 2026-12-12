@@ -11,7 +11,7 @@ export const loadFaults = () => fetch("inject.json").then(r => (r.ok ? r.json() 
 export async function inject(conn, f, clear = false) {
   if (!conn?.connected) return "Not connected to the broker.";
   if (!conn.user) return "Sign in as an operator to inject faults.";
-  const cmd = { v: 1, ts: Date.now(), zone: f.zone, asset: f.asset, sensor: f.sensor, params: {},
+  const cmd = { v: 1, ts: Date.now(), zone: f.zone, asset: f.asset, sensor: f.sensor, params: f.params ?? {},
                 ...(clear ? { action: "clear" } : { action: "machine_fault", label: f.label, duration_s: 120 }) };
   const r = await conn.publishConfirmed(`sim/cmd/${f.zone}/${f.asset}/${f.sensor}`, JSON.stringify(cmd));
   return r === "ok" ? null : r === "nobody" ? "The simulator isn't running." : `Not sent: ${r}`;
