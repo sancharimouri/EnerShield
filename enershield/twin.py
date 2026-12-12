@@ -21,6 +21,7 @@ import base64
 import getpass
 import hashlib
 import hmac
+from html import escape
 import json
 import os
 import queue
@@ -512,6 +513,27 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             return self.wfile.write(jpg)
+        if m := re.fullmatch(r"/report/([a-z0-9-]+)\.html", path):   # a draft incident report (python -m enershield.report)
+            if self.demo:                                             # never to open-demo visitors
+                return self.send_error(404)
+            h = self.headers.get("Authorization")
+            if not (h and h.startswith("Basic ") and login(h)):      # a new tab: let the browser ask for the login
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="EnerShield operators"')
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            md = Path("reports") / f"{m[1]}.md"
+            if not md.exists():
+                return self.send_error(404, "no draft yet: run python -m enershield.report")
+            body = (f"<!DOCTYPE html><meta charset=utf-8><title>Report draft {m[1]}</title>"
+                    f"<pre style='white-space:pre-wrap;max-width:80ch;margin:2em auto;font:15px/1.5 system-ui'>"
+                    f"{escape(md.read_text())}</pre>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(body)
         return super().do_GET()
 
     def events(self):

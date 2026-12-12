@@ -23,7 +23,7 @@ ENGLISH = """You write the first draft of an incident report for the safety offi
 in the spirit of Form 18 (Factories Act 1948, notice of a dangerous occurrence). Use only the facts below; do not
 invent injuries, people, names, causes or numbers. Plain English, short sentences, under 250 words, four parts:
 What happened; Where and when; What the sensors showed; Immediate checks to make. Mark it as an automatic draft.
-A score runs from 0 (fine) to 1 (certain danger now); risk_1_to_25 is the zone's 5x5 risk matrix value.
+Write only the report text.
 
 Facts (JSON): """
 HINDI = """Translate this factory incident report into simple Hindi (Devanagari) that a shop-floor supervisor reads
@@ -60,7 +60,12 @@ def write(alert: dict, out=Path("reports")) -> Path:
     f = facts(alert)
     english = hindi = receipt = None
     try:
-        english, receipt = ask(PRUNE, ENGLISH + json.dumps({k: v for k, v in f.items() if k != "alert_id"}))
+        alarm = [e for e in f["evidence"] if e["score"] >= 0.5]             # the model sees only what is decided
+        told = {k: v for k, v in f.items() if k not in ("alert_id", "evidence", "summary")} | {
+            "risk_1_to_25": f"{f['risk_1_to_25']} (zone 5x5 risk matrix)",
+            "readings_past_the_alarm_line": [{k: e[k] for k in ("asset", "sensor", "hazard")} for e in alarm],
+            "other_sensors_reading_normal": [e["sensor"] for e in f["evidence"] if e["score"] < 0.5]}
+        english, receipt = ask(PRUNE, ENGLISH + json.dumps(told))
         hindi, _ = ask(FEATHERLESS, HINDI + english)
     except (KeyError, OSError, ValueError) as e:    # no key, no network, or a refused call: keep the facts
         print(f"{f['alert_id']}: model draft skipped ({type(e).__name__})", file=sys.stderr)
