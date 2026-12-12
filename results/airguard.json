@@ -12,12 +12,18 @@
     "air:solvent_leak 25 pct_lel": {
       "median_first_alarm_s": 158,
       "median_first_limit_s": 485,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.62,
+      "forecasts_late_over_2x": "3%",
+      "forecasts_within_2x": "87%"
     },
     "air:solvent_leak 50 pct_lel": {
       "median_first_alarm_s": 71,
       "median_first_limit_s": 158,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.87,
+      "forecasts_late_over_2x": "18%",
+      "forecasts_within_2x": "79%"
     },
     "air:co_buildup 80 ppm": {
       "median_first_alarm_s": 280,
@@ -32,7 +38,10 @@
     "air:co_buildup 800 ppm": {
       "median_first_alarm_s": 23,
       "median_first_limit_s": 721,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.11,
+      "forecasts_late_over_2x": "3%",
+      "forecasts_within_2x": "8%"
     },
     "air:h2s_release 12 ppm": {
       "median_first_alarm_s": 526,
@@ -42,12 +51,18 @@
     "air:h2s_release 25 ppm": {
       "median_first_alarm_s": 158,
       "median_first_limit_s": 820,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.13,
+      "forecasts_late_over_2x": "0%",
+      "forecasts_within_2x": "7%"
     },
     "air:h2s_release 60 ppm": {
       "median_first_alarm_s": 59,
       "median_first_limit_s": 460,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.12,
+      "forecasts_late_over_2x": "3%",
+      "forecasts_within_2x": "16%"
     },
     "air:o2_depletion 19.8 pct": {
       "median_first_alarm_s": null,
@@ -57,12 +72,18 @@
     "air:o2_depletion 19.0 pct": {
       "median_first_alarm_s": 397,
       "median_first_limit_s": 398,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 0.7,
+      "forecasts_late_over_2x": "6%",
+      "forecasts_within_2x": "93%"
     },
     "air:o2_depletion 17.0 pct": {
       "median_first_alarm_s": 138,
       "median_first_limit_s": 138,
-      "seeds_alarmed": "5/5"
+      "seeds_alarmed": "5/5",
+      "forecast_over_real_median": 1.08,
+      "forecasts_late_over_2x": "26%",
+      "forecasts_within_2x": "72%"
     },
     "air:smoke 300 ug_m3": {
       "median_first_alarm_s": 225,

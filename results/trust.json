@@ -1,0 +1,120 @@
+{
+  "A_even_blocks_learned_odd_tested": {
+    "rows": 4605,
+    "judged": 1.0,
+    "false_suspect_episodes": 2,
+    "per_sensor_day": 4.69
+  },
+  "B_first_60pct_learned_last_40pct_tested": {
+    "rows": 3762,
+    "judged": 1.0,
+    "false_suspect_episodes": 2,
+    "per_sensor_day": 5.74
+  },
+  "injected": {
+    "bias +5 sd": {
+      "detected": "13/40",
+      "mean_delay_s": 35,
+      "another_variable_blamed": 0,
+      "detected_per_variable_of_5": [
+        0,
+        0,
+        0,
+        0,
+        4,
+        5,
+        0,
+        4
+      ]
+    },
+    "bias +10 sd": {
+      "detected": "13/40",
+      "mean_delay_s": 35,
+      "another_variable_blamed": 0,
+      "detected_per_variable_of_5": [
+        0,
+        0,
+        0,
+        0,
+        4,
+        5,
+        0,
+        4
+      ]
+    },
+    "drift 0 to 10 sd in 300 s": {
+      "detected": "13/40",
+      "mean_delay_s": 110,
+      "another_variable_blamed": 5,
+      "detected_per_variable_of_5": [
+        0,
+        0,
+        0,
+        0,
+        4,
+        5,
+        0,
+        4
+      ]
+    },
+    "stuck at its value": {
+      "detected": "0/40",
+      "mean_delay_s": null,
+      "another_variable_blamed": 7,
+      "detected_per_variable_of_5": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "10 sd spikes every 20 s": {
+      "detected": "1/40",
+      "mean_delay_s": 96,
+      "another_variable_blamed": 0,
+      "detected_per_variable_of_5": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "C_each_run_learns_its_first_7_min": {
+    "valve1": {
+      "runs": 16,
+      "normal_rows": 5131,
+      "anomaly_rows": 6309,
+      "false_suspect_episodes": 10,
+      "verdicts_during_anomalies": 6,
+      "runs_with_any": 5,
+      "per_sensor_day": 21.05
+    },
+    "valve2": {
+      "runs": 4,
+      "normal_rows": 1115,
+      "anomaly_rows": 1517,
+      "false_suspect_episodes": 1,
+      "verdicts_during_anomalies": 1,
+      "runs_with_any": 1,
+      "per_sensor_day": 9.69
+    },
+    "other": {
+      "runs": 13,
+      "normal_rows": 3832,
+      "anomaly_rows": 4857,
+      "false_suspect_episodes": 7,
+      "verdicts_during_anomalies": 0,
+      "runs_with_any": 0,
+      "per_sensor_day": 19.73
+    }
+  }
+}

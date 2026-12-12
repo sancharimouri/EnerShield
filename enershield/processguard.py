@@ -7,9 +7,16 @@ safety valve, and a gauge nobody noticed had stuck. Limits come from the plant l
                      HARD LIMIT at low-low (the burner must trip); clears 5 points above it.
     overpressure     0.5 halfway from working to safety-valve pressure, 1.0 at it; or 10 / 2 min away by the trend.
                      HARD LIMIT at the safety-valve pressure; clears back at the halfway pressure.
-A gauge that can't be trusted never makes the boiler look safe: one that stops reporting, or reads exactly the
-same for 2 minutes while the other variable moves (real transmitters jitter), scores at least 0.5 ("check the
-gauge glass now") and confidence drops to 0.5. The steam temperature is a second pressure gauge (a drum holds
+A gauge that can't be trusted never makes the boiler look safe:
+    missing  no good reading for 10 s (silent, impossible, its device says bad: a 4-20 mA loop at NE43 failure current)
+    frozen   exactly the same value for 2 minutes while the other variable moves (real transmitters jitter)
+    plugged  a 4-20 mA transmitter whose jitter over 2 minutes falls below 0.4x what it showed in its first 10 min of
+             good readings, while the other variable moves: a blocked impulse line loses the process noise while the
+             electronics still jitter, so "frozen" can't see it. Untrusted, but a statistic may not delete an alarm:
+             the plugged reading still counts when it is the worse one. A line already plugged while learning is not
+             caught (a known limit).
+With no trustworthy gauge left the hazard scores at least 0.5 ("check the gauge glass now"); confidence drops to 0.5.
+Boilers often carry two water gauges: each is tracked on its own and the worse one counts. The steam temperature is a second pressure gauge (a drum holds
 saturated steam, so its temperature fixes its pressure): it stands in when the transmitter can't be trusted, and
 when the two differ by more than 1 bar the worse one counts (a stuck sensing element still jitters).
 
@@ -29,6 +36,8 @@ from enershield.messages import Reading, Risk, client, dumps, loads, plant
 AVG_S, TREND_S, FROZEN_S, START_S = 10, 120, 120, 30
 SWELL_BAND_PCT = 2.5    # the level trend forecasts low water only below normal - this (swell and shrink settle inside)
 STEAM_MIN_C, DISAGREE_BAR = 105.0, 1.0
+LEARN_S, PLUG_RATIO = 600, 0.4
+PLAUSIBLE = {"level": (0, 100), "pressure": (-1, 400), "temperature": (-50, 400)}
 
 
 def p_from_tsat(t_c):
@@ -51,30 +60,51 @@ def minutes_left(margin, rate, min_rate):
 
 
 class Boiler:
-    def __init__(self, spec, sensors):
-        self.spec, self.sensors = spec, sensors    # role -> sensor id. ponytail: one gauge per role; take the worse of two
-        self.win = {r: deque() for r in sensors}
+    def __init__(self, spec, sensors, loops):
+        self.spec, self.sensors = spec, sensors      # sensor id -> role (level, pressure, temperature)
+        self.win = {sid: deque() for sid in sensors}
+        self.learn = {sid: [] for sid in loops}      # 4-20 mA transmitters: first 10 min of jitter, for "plugged"
+        self.jitter, self.faults = {}, {}
         self.seen, self.latched, self.held = set(), set(), {}
         self.first_ts = self.last_emit = None
+
+    def ids(self, role):
+        return [sid for sid, r in self.sensors.items() if r == role]
 
 
 class ProcessGuard:
     def __init__(self, layout=None):
+        from enershield.instrument import DeviceScreen
         layout = layout or plant()
-        self.boilers = {(z["id"], a["id"]): Boiler(a["boiler"], {s["type"]: s["id"] for s in a["sensors"]
-                                                                 if s["type"] in ("level", "pressure", "temperature")})
-                        for z in layout["zones"] for a in z["assets"] if "boiler" in a}
+        self.screen = DeviceScreen(layout)
+        self.boilers = {}
+        for z in layout["zones"]:
+            for a in z["assets"]:
+                if "boiler" in a:
+                    sensors = {s["id"]: s["type"] for s in a["sensors"] if s["type"] in PLAUSIBLE}
+                    loops = [s["id"] for s in a["sensors"] if s.get("model") == "loop-4-20" and s["type"] in ("level", "pressure")]
+                    self.boilers[(z["id"], a["id"])] = Boiler(a["boiler"], sensors, loops)
 
     def ingest(self, r: Reading) -> list[Risk]:
         b = self.boilers.get((r.zone, r.asset))
-        if b is None or r.type not in b.sensors or r.value is None:
+        if b is None or r.sensor not in b.sensors or r.value is None or (r := self.screen.screen(r)) is None:
             return []
         b.first_ts = r.ts if b.first_ts is None else b.first_ts
-        b.seen.add(r.type)
-        w = b.win[r.type]
-        w.append((r.ts, r.value))
-        while r.ts - w[0][0] >= TREND_S:
-            w.popleft()
+        b.seen.add(r.sensor)
+        lo, hi = PLAUSIBLE[b.sensors[r.sensor]]
+        if r.quality == "bad" or not lo <= r.value <= hi:
+            b.faults[r.sensor] = r.ts
+        else:
+            w = b.win[r.sensor]
+            w.append((r.ts, r.value))
+            while r.ts - w[0][0] >= TREND_S:
+                w.popleft()
+            if r.sensor in b.learn:
+                ln = b.learn[r.sensor]
+                ln.append((r.ts, r.value))
+                if r.ts - ln[0][0] >= LEARN_S and len(ln) >= LEARN_S // 2:
+                    b.jitter[r.sensor] = float(np.std(np.diff([v for _, v in ln])))
+                    del b.learn[r.sensor]
         if len(b.seen) < len(b.sensors) and r.ts - b.first_ts < START_S:   # Unknown until every gauge spoke once
             return []
         if b.last_emit is not None and 0 <= r.ts - b.last_emit < 1:
@@ -83,44 +113,58 @@ class ProcessGuard:
         return self.judge(r.zone, r.asset, b, r.ts)
 
     @staticmethod
-    def gauge(b, role, ts):
-        pts = [(t, v) for t, v in b.win.get(role, ()) if 0 <= ts - t < TREND_S]
+    def gauge(b, sid, ts):
+        pts = [(t, v) for t, v in b.win[sid] if 0 <= ts - t < TREND_S]
         recent = [v for t, v in pts if ts - t < AVG_S]
-        if not recent:
+        if not recent or 0 <= ts - b.faults.get(sid, -1e18) < AVG_S:
             return {"status": "missing"}
         g = {"status": "ok", "avg": sum(recent) / len(recent), "pts": pts}
         if len(pts) >= 0.8 * FROZEN_S and max(v for _, v in pts) == min(v for _, v in pts):
             g.update(status="frozen", run_s=pts[-1][0] - pts[0][0] + 1)
+        elif b.jitter.get(sid) and len(pts) >= 0.8 * FROZEN_S:
+            ratio = float(np.std(np.diff([v for _, v in pts]))) / b.jitter[sid]
+            if ratio < PLUG_RATIO:
+                g.update(status="plugged", ratio=ratio)
         sub = pts[::max(1, len(pts) // 40)]
         g["slope"] = theil_sen([t for t, _ in sub], [v for _, v in sub]) if len(pts) >= 30 else 0.0
         return g
 
     def judge(self, zone, asset, b, ts):
         sp = b.spec
-        g = {role: self.gauge(b, role, ts) for role in ("level", "pressure")}
-        temp = self.gauge(b, "temperature", ts) if "temperature" in b.sensors else {"status": "missing"}
-        moving = {r: x["status"] == "ok" and len({v for _, v in x["pts"]}) >= 3 for r, x in g.items()}
-        for role, other in (("level", "pressure"), ("pressure", "level")):     # frozen only if it can't be real
-            if g[role]["status"] == "frozen":
-                v = g[role]["avg"]
+        g = {sid: self.gauge(b, sid, ts) for sid, role in b.sensors.items() if role in ("level", "pressure")}
+        temps = [x for sid in b.ids("temperature") if (x := self.gauge(b, sid, ts))["status"] == "ok"]
+        moving = {role: any(g[sid]["status"] == "ok" and len({v for _, v in g[sid]["pts"]}) >= 3 for sid in b.ids(role))
+                  for role in ("level", "pressure")}
+        for sid, x in g.items():                       # frozen or plugged only if it can't be real
+            role = b.sensors[sid]
+            if x["status"] in ("frozen", "plugged"):
+                v = x["avg"]
                 pinned = v <= sp["low_low_pct"] or v >= 99.5 if role == "level" else v <= 0
-                if pinned or not moving[other]:
-                    g[role]["status"] = "ok"
-        ev = {role: {} for role in g}
-        for role, x in g.items():
+                if pinned or not moving["pressure" if role == "level" else "level"]:
+                    x["status"] = "ok"
+        ev = {"level": {}, "pressure": {}}
+        for sid, x in sorted(g.items()):
+            role = b.sensors[sid]
             if x["status"] == "frozen":
-                ev[role][f"sensor_frozen:{b.sensors[role]}"] = x["run_s"]
-            elif x["status"] == "missing" and role in b.sensors:
-                ev[role][f"sensor_fault:{b.sensors[role]}"] = 1.0
+                ev[role][f"sensor_frozen:{sid}"] = x["run_s"]
+            elif x["status"] == "plugged":
+                ev[role][f"sensor_plugged:{sid}"] = round(x["ratio"], 2)
+            elif x["status"] == "missing":
+                ev[role][f"sensor_fault:{sid}"] = 1.0
         untrusted = any(ev.values())
+        # a plugged line is a statistic: flagged, but its reading still counts when it is the worse one
+        usable = lambda role: [g[sid] for sid in b.ids(role) if g[sid]["status"] in ("ok", "plugged")]   # noqa: E731
+        trusted = {role: any(g[sid]["status"] == "ok" for sid in b.ids(role)) for role in ("level", "pressure")}
         out = []
-        lv = g["level"]
-        if lv["status"] == "ok":
+        if ok := usable("level"):
+            lv = min(ok, key=lambda x: x["avg"])
             lvl, low = lv["avg"], sp["low_low_pct"] + 0.4 * (sp["normal_pct"] - sp["low_low_pct"])
             # below normal and falling faster than 0.3 %/min (a swell settling back falls as fast, but no water is gone)
             ttl = minutes_left(lvl - sp["low_low_pct"], -lv["slope"], 0.005) if lvl < sp["normal_pct"] - SWELL_BAND_PCT else None
             score = max(ramp(max(0.0, sp["normal_pct"] - lvl), sp["normal_pct"] - low, sp["normal_pct"] - sp["low_low_pct"]),
                         1.0 if ttl == 0.0 else ramp(1 / ttl, 1 / 10, 1 / 2) if ttl else 0.0)
+            if not trusted["level"]:
+                score = max(0.5, score)
             if lvl <= sp["low_low_pct"]:
                 b.latched.add("level")
             elif lvl >= sp["low_low_pct"] + 5:
@@ -131,28 +175,30 @@ class ProcessGuard:
             score, ttl = max(0.5, b.held.get("level", (0.0,))[0]), None
         out.append(self.risk(zone, asset, b, "level", "low_water_level", score, ttl, ev["level"], untrusted, ts))
 
-        pr, ok = g["pressure"], [g["pressure"]] if g["pressure"]["status"] == "ok" else []
-        trusted = bool(ok)
-        hot = temp["status"] == "ok" and temp["avg"] >= STEAM_MIN_C           # a cold drum holds no saturated steam
+        ok = usable("pressure")
+        hot = [t for t in temps if t["avg"] >= STEAM_MIN_C]          # a cold drum holds no saturated steam
         if ok or hot:
             implied = None
             if hot:
-                pt = p_from_tsat(temp["avg"])
-                implied = {"avg": pt, "slope": temp["slope"] * (p_from_tsat(temp["avg"] + 0.5) - p_from_tsat(temp["avg"] - 0.5))}
+                t = max(hot, key=lambda x: x["avg"])
+                pt = p_from_tsat(t["avg"])
+                implied = {"avg": pt, "slope": t["slope"] * (p_from_tsat(t["avg"] + 0.5) - p_from_tsat(t["avg"] - 0.5))}
                 ev["pressure"]["pressure_from_temperature_bar"] = round(pt, 2)
-                if ok and abs(pr["avg"] - pt) > DISAGREE_BAR:
-                    ev["pressure"][f"pressure_disagrees:{b.sensors['pressure']}"] = round(pr["avg"] - pt, 2)
-                if not trusted or abs(pr["avg"] - pt) > DISAGREE_BAR:
-                    ok.append(implied)
+                for sid in b.ids("pressure"):
+                    if g[sid]["status"] == "ok" and abs(g[sid]["avg"] - pt) > DISAGREE_BAR:
+                        ev["pressure"][f"pressure_disagrees:{sid}"] = round(g[sid]["avg"] - pt, 2)
+                if not trusted["pressure"] or any(abs(x["avg"] - pt) > DISAGREE_BAR for x in ok):
+                    ok = ok + [implied]
             x = max(ok, key=lambda x: x["avg"])
             p, half = x["avg"], (sp["working_bar"] + sp["safety_valve_bar"]) / 2
             ttl = minutes_left(sp["safety_valve_bar"] - p, x["slope"], 0.05 / 60)
             score = max(ramp(max(0.0, p - sp["working_bar"]), half - sp["working_bar"], sp["safety_valve_bar"] - sp["working_bar"]),
                         1.0 if ttl == 0.0 else ramp(1 / ttl, 1 / 10, 1 / 2) if ttl else 0.0)
-            if not trusted:                     # the thermometer stands in: never "safe" on a stand-in alone
+            if not trusted["pressure"]:          # the thermometer (or a plugged line) stands in: never "safe" on it
                 score = max(0.5, score)
             # a thermometer a few degrees high must not make the zone Critical by itself, unless clearly past the valve
-            if p >= sp["safety_valve_bar"] and (x is not implied or not trusted or p >= sp["safety_valve_bar"] + DISAGREE_BAR):
+            if p >= sp["safety_valve_bar"] and (x is not implied or not trusted["pressure"]
+                                                or p >= sp["safety_valve_bar"] + DISAGREE_BAR):
                 b.latched.add("pressure")
             elif p <= half:
                 b.latched.discard("pressure")
@@ -168,10 +214,9 @@ class ProcessGuard:
         if role in b.latched:
             lim = b.spec["low_low_pct"] if role == "level" else b.spec["safety_valve_bar"]
             score, ev = 1.0, ev | {"over_limit": lim}
-        if ttl is not None:
-            ev["minutes_to_critical"] = round(ttl, 1)
-        return Risk("processguard", zone, asset, b.sensors.get(role, role), hazard, round(score, 3),
-                    0.5 if untrusted else 0.9, ts, ttl_s=10, evidence=ev)
+        return Risk("processguard", zone, asset, (b.ids(role) or [role])[0], hazard, round(score, 3),
+                    0.5 if untrusted else 0.9, ts, ttl_s=10, evidence=ev,
+                    minutes_to_critical=None if ttl is None else round(ttl, 1))
 
 
 # ---------------------------------------------------------------- evaluation
@@ -246,10 +291,18 @@ def run_live():
     g = ProcessGuard()
     mqtt = client("processguard")
 
+    from enershield.messages import SensorHealth
+    from enershield.trust import HealthBook
+    book = HealthBook()                                  # the trust service's verdicts on this Guard's sensors
+
     def on_message(c, u, m):
+        if m.topic.startswith("health/"):
+            book.update(loads(SensorHealth, m.payload))
+            return
         for risk in g.ingest(loads(Reading, m.payload)):
-            c.publish(risk.topic, dumps(risk))
+            c.publish(risk.topic, dumps(book.apply(risk)))
     mqtt.on_message = on_message
+    mqtt.subscribe("health/#")
     for zone, asset in g.boilers:
         mqtt.subscribe(f"plant/{zone}/{asset}/#")
     print("processguard running", flush=True)

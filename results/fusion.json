@@ -36,5 +36,31 @@
       "machineguard_sustained_onset_hours_before_failure": 131.2,
       "time_in_alert_after_onset": 1.0
     }
+  },
+  "sensor_faults_on_healthy_cwru": {
+    "stuck": {
+      "alert_raises": 0
+    },
+    "bias": {
+      "alert_raises": 0
+    },
+    "spike_dense": {
+      "alert_raises": 0
+    },
+    "spike_sparse": {
+      "alert_raises": 0
+    },
+    "gain": {
+      "alert_raises": 0
+    },
+    "noise": {
+      "alert_raises": 0
+    },
+    "drift": {
+      "alert_raises": 0
+    },
+    "dropout": {
+      "alert_raises": 0
+    }
   }
 }

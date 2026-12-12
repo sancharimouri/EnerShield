@@ -43,28 +43,68 @@
       "life_hours": 163.8,
       "sustained_alarm_hours_before_failure": 74.8,
       "first_alarm_hours_before_failure": 74.8,
-      "first_named_bearing_fault_hours_before_failure": 74.8
+      "first_named_bearing_fault_hours_before_failure": 74.8,
+      "forecast": {
+        "events": 689,
+        "forecasts": 7,
+        "within_2x": 7,
+        "early": 0,
+        "late": 0,
+        "no_alarm_after": 0,
+        "median_forecast_over_actual": 1.14,
+        "first_forecast_hours_before_alarm": 12.7
+      }
     },
     "t1_b3": {
       "failure": "inner race",
       "life_hours": 827.6,
       "sustained_alarm_hours_before_failure": 81.2,
       "first_alarm_hours_before_failure": 260.9,
-      "first_named_bearing_fault_hours_before_failure": 69.0
+      "first_named_bearing_fault_hours_before_failure": 69.0,
+      "forecast": {
+        "events": 1510,
+        "forecasts": 3,
+        "within_2x": 0,
+        "early": 2,
+        "late": 1,
+        "no_alarm_after": 0,
+        "median_forecast_over_actual": 0.07,
+        "first_forecast_hours_before_alarm": 7.7
+      }
     },
     "t1_b4": {
       "failure": "roller",
       "life_hours": 827.6,
       "sustained_alarm_hours_before_failure": 158.5,
       "first_alarm_hours_before_failure": 158.5,
-      "first_named_bearing_fault_hours_before_failure": 116.9
+      "first_named_bearing_fault_hours_before_failure": 116.9,
+      "forecast": {
+        "events": 1510,
+        "forecasts": 9,
+        "within_2x": 0,
+        "early": 9,
+        "late": 0,
+        "no_alarm_after": 0,
+        "median_forecast_over_actual": 0.11,
+        "first_forecast_hours_before_alarm": 64.9
+      }
     },
     "t3_b3": {
       "failure": "outer race",
       "life_hours": 1073.3,
       "sustained_alarm_hours_before_failure": 131.2,
       "first_alarm_hours_before_failure": 328.7,
-      "first_named_bearing_fault_hours_before_failure": 42.2
+      "first_named_bearing_fault_hours_before_failure": 42.2,
+      "forecast": {
+        "events": 4427,
+        "forecasts": 90,
+        "within_2x": 16,
+        "early": 72,
+        "late": 2,
+        "no_alarm_after": 0,
+        "median_forecast_over_actual": 0.16,
+        "first_forecast_hours_before_alarm": 267.7
+      }
     }
   }
 }

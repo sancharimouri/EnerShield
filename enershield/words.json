@@ -1,0 +1,364 @@
+{
+ "levels": {
+  "normal": {
+   "en": "Normal",
+   "hi": "सामान्य"
+  },
+  "advisory": {
+   "en": "Advisory",
+   "hi": "सूचना"
+  },
+  "warning": {
+   "en": "Warning",
+   "hi": "चेतावनी"
+  },
+  "critical": {
+   "en": "Critical",
+   "hi": "गंभीर ख़तरा"
+  },
+  "unknown": {
+   "en": "No data",
+   "hi": "डेटा नहीं"
+  }
+ },
+ "actions": {
+  "advisory": {
+   "en": "Plan maintenance.",
+   "hi": "रखरखाव की योजना बनाएँ।"
+  },
+  "warning": {
+   "en": "Check it now.",
+   "hi": "अभी जाँच करें।"
+  },
+  "critical": {
+   "en": "Clear the area now.",
+   "hi": "तुरंत जगह ख़ाली करें।"
+  },
+  "cleared": {
+   "en": "Back to normal.",
+   "hi": "स्थिति सामान्य है।"
+  },
+  "unknown": {
+   "en": "Monitoring lost: check the sensors and the system.",
+   "hi": "निगरानी बंद: सेंसर और सिस्टम जाँचें।"
+  }
+ },
+ "hazards": {
+  "abnormal_vibration": {
+   "en": "abnormal vibration",
+   "hi": "असामान्य कंपन"
+  },
+  "bearing_fault": {
+   "en": "bearing fault",
+   "hi": "बेयरिंग ख़राबी"
+  },
+  "imbalance": {
+   "en": "imbalance",
+   "hi": "असंतुलन"
+  },
+  "misalignment": {
+   "en": "misalignment",
+   "hi": "अलाइनमेंट गड़बड़"
+  },
+  "looseness": {
+   "en": "looseness",
+   "hi": "ढीलापन"
+  },
+  "overload": {
+   "en": "overload",
+   "hi": "ओवरलोड"
+  },
+  "overheating": {
+   "en": "overheating",
+   "hi": "ज़्यादा गरम"
+  },
+  "cavitation": {
+   "en": "pump cavitation",
+   "hi": "पंप में कैविटेशन"
+  },
+  "short_circuit": {
+   "en": "short circuit",
+   "hi": "शॉर्ट सर्किट"
+  },
+  "earth_leakage": {
+   "en": "earth leakage",
+   "hi": "करंट लीकेज"
+  },
+  "arc_fault": {
+   "en": "arc fault",
+   "hi": "बिजली की चिंगारी (आर्क)"
+  },
+  "voltage_sag": {
+   "en": "voltage sag",
+   "hi": "वोल्टेज गिरना"
+  },
+  "voltage_swell": {
+   "en": "voltage swell",
+   "hi": "वोल्टेज बढ़ना"
+  },
+  "harmonics": {
+   "en": "harmonics",
+   "hi": "हार्मोनिक्स"
+  },
+  "phase_imbalance": {
+   "en": "phase imbalance",
+   "hi": "फ़ेज़ असंतुलन"
+  },
+  "supply_interruption": {
+   "en": "supply interruption",
+   "hi": "बिजली कटौती"
+  },
+  "voltage_transient": {
+   "en": "voltage transient",
+   "hi": "वोल्टेज में अचानक उछाल"
+  },
+  "flicker": {
+   "en": "flicker",
+   "hi": "फ़्लिकर"
+  },
+  "electrical_overload": {
+   "en": "electrical overload",
+   "hi": "बिजली ओवरलोड"
+  },
+  "overpressure": {
+   "en": "overpressure",
+   "hi": "प्रेशर बहुत ज़्यादा"
+  },
+  "low_water_level": {
+   "en": "low water level",
+   "hi": "बॉयलर में पानी कम"
+  },
+  "runaway_reaction": {
+   "en": "runaway reaction",
+   "hi": "बेक़ाबू रिएक्शन"
+  },
+  "leak": {
+   "en": "leak",
+   "hi": "रिसाव"
+  },
+  "toxic_gas": {
+   "en": "toxic gas",
+   "hi": "ज़हरीली गैस"
+  },
+  "flammable_gas": {
+   "en": "flammable gas",
+   "hi": "ज्वलनशील गैस"
+  },
+  "oxygen_deficiency": {
+   "en": "low oxygen",
+   "hi": "ऑक्सीजन की कमी"
+  },
+  "smoke": {
+   "en": "smoke",
+   "hi": "धुआँ"
+  },
+  "heat_stress": {
+   "en": "heat stress",
+   "hi": "गर्मी का ख़तरा"
+  },
+  "no_ppe": {
+   "en": "PPE not worn",
+   "hi": "सुरक्षा उपकरण नहीं पहना"
+  },
+  "fall": {
+   "en": "a person fell",
+   "hi": "कोई गिरा है"
+  },
+  "zone_intrusion": {
+   "en": "person in a danger zone",
+   "hi": "ख़तरे वाली जगह में व्यक्ति"
+  },
+  "fire_visual": {
+   "en": "fire seen",
+   "hi": "आग दिखी"
+  },
+  "panel_overheating": {
+   "en": "panel overheating",
+   "hi": "पैनल ज़्यादा गर्म"
+  },
+  "oxygen_enrichment": {
+   "en": "oxygen-enriched air",
+   "hi": "हवा में ऑक्सीजन ज़्यादा"
+  }
+ },
+ "rules": {
+  "hard_limit": {
+   "en": "past a legal or standard limit",
+   "hi": "क़ानूनी या मानक सीमा पार"
+  },
+  "flammable_gas_near_ignition": {
+   "en": "flammable gas or oxygen-rich air near an ignition source",
+   "hi": "ज्वलनशील गैस या ऑक्सीजन-भरी हवा के पास चिंगारी का स्रोत"
+  },
+  "person_at_failing_machine": {
+   "en": "a person at a failing machine",
+   "hi": "ख़राब होती मशीन के पास व्यक्ति"
+  },
+  "person_in_toxic_air": {
+   "en": "people in toxic air",
+   "hi": "ज़हरीली हवा में लोग"
+  }
+ },
+ "words": {
+  "twin": {
+   "en": "Live twin",
+   "hi": "लाइव ट्विन"
+  },
+  "seen_by": {
+   "en": "seen by",
+   "hi": "ने देखा"
+  },
+  "no_data": {
+   "en": "No data from",
+   "hi": "डेटा नहीं"
+  },
+  "monitoring_lost": {
+   "en": "EnerShield monitoring stopped: the fusion engine is offline. Treat every zone as unwatched.",
+   "hi": "EnerShield निगरानी बंद: फ़्यूज़न सिस्टम बंद है। हर जगह को बिना निगरानी मानें।"
+  },
+  "monitoring_back": {
+   "en": "EnerShield monitoring is back.",
+   "hi": "EnerShield निगरानी फिर चालू।"
+  },
+  "shelved": {
+   "en": "Shelved by an operator",
+   "hi": "ऑपरेटर ने अस्थायी रूप से रोका"
+  }
+ },
+ "hazard_actions": {
+  "fall": {
+   "en": "Send help and first aid now.",
+   "hi": "तुरंत मदद और फ़र्स्ट एड भेजें।"
+  },
+  "flammable_gas": {
+   "en": "No sparks or switches; ventilate and get people out.",
+   "hi": "कोई चिंगारी या स्विच नहीं; हवा चलाएँ और लोगों को बाहर निकालें।"
+  },
+  "toxic_gas": {
+   "en": "Get people out; enter only with breathing apparatus.",
+   "hi": "लोगों को बाहर निकालें; केवल साँस के उपकरण के साथ अंदर जाएँ।"
+  },
+  "oxygen_deficiency": {
+   "en": "Get people out; enter only with breathing apparatus.",
+   "hi": "लोगों को बाहर निकालें; केवल साँस के उपकरण के साथ अंदर जाएँ।"
+  },
+  "low_water_level": {
+   "en": "Trip the burner. Do not add cold water to a dry boiler.",
+   "hi": "बर्नर बंद करें। सूखे बॉयलर में ठंडा पानी न डालें।"
+  },
+  "overpressure": {
+   "en": "Cut the firing and keep people away from the boiler.",
+   "hi": "आग कम/बंद करें और लोगों को बॉयलर से दूर रखें।"
+  },
+  "arc_fault": {
+   "en": "Isolate the supply before anyone touches it.",
+   "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+  },
+  "short_circuit": {
+   "en": "Isolate the supply before anyone touches it.",
+   "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+  },
+  "earth_leakage": {
+   "en": "Isolate the supply before anyone touches it.",
+   "hi": "छूने से पहले बिजली की सप्लाई बंद करें।"
+  },
+  "zone_intrusion": {
+   "en": "Stop the machine or clear the danger zone.",
+   "hi": "मशीन रोकें या ख़तरे वाली जगह ख़ाली करें।"
+  },
+  "smoke": {
+   "en": "Raise the fire alarm and get people out.",
+   "hi": "फ़ायर अलार्म बजाएँ और लोगों को बाहर निकालें।"
+  },
+  "fire_visual": {
+   "en": "Raise the fire alarm and get people out.",
+   "hi": "फ़ायर अलार्म बजाएँ और लोगों को बाहर निकालें।"
+  },
+  "no_ppe": {
+   "en": "Stop work until helmets and vests are on.",
+   "hi": "हेलमेट और जैकेट पहनने तक काम रोकें।"
+  },
+  "heat_stress": {
+   "en": "Rest, water and shade for workers.",
+   "hi": "कामगारों को आराम, पानी और छाँव दें।"
+  },
+  "panel_overheating": {
+   "en": "Reduce the load; have an electrician check the panel's connections.",
+   "hi": "लोड कम करें; इलेक्ट्रीशियन से पैनल के कनेक्शन जँचवाएँ।"
+  },
+  "overheating": {
+   "en": "Stop the motor and let it cool; check its fan and what it drives.",
+   "hi": "मोटर बंद करें और ठंडा होने दें; उसका पंखा और चलाया जाने वाला लोड जाँचें।"
+  },
+  "oxygen_enrichment": {
+   "en": "Stop the oxygen source, ventilate, and keep flames, sparks and hot work away.",
+   "hi": "ऑक्सीजन का स्रोत बंद करें, हवा आने दें, और आग, चिंगारी व वेल्डिंग का काम दूर रखें।"
+  }
+ },
+ "health": {
+  "ok": {
+   "en": "Sensor OK",
+   "hi": "सेंसर ठीक"
+  },
+  "suspect": {
+   "en": "Sensor suspect",
+   "hi": "सेंसर पर शक"
+  },
+  "failed": {
+   "en": "Sensor failed",
+   "hi": "सेंसर ख़राब"
+  },
+  "unknown": {
+   "en": "Sensor state unknown",
+   "hi": "सेंसर की हालत पता नहीं"
+  }
+ },
+ "health_reasons": {
+  "self_test_failed": {
+   "en": "the sensor's own self-test failed",
+   "hi": "सेंसर का अपना सेल्फ़-टेस्ट फ़ेल"
+  },
+  "loop_failure": {
+   "en": "the transmitter signals a failure (4-20 mA loop)",
+   "hi": "ट्रांसमीटर ख़राबी का सिग्नल दे रहा (4-20 mA लूप)"
+  },
+  "node_reset": {
+   "en": "the sensor node restarted",
+   "hi": "सेंसर नोड रीस्टार्ट हुआ"
+  },
+  "power_on_value": {
+   "en": "reads its power-on value, not a measurement",
+   "hi": "चालू होने वाली वैल्यू दिखा रहा, असली माप नहीं"
+  },
+  "node_fault": {
+   "en": "several sensors on its node stopped together: check the node (power, wiring), not the machine",
+   "hi": "इसके नोड के कई सेंसर एक साथ बंद हुए: मशीन नहीं, नोड (बिजली, वायरिंग) जाँचें"
+  },
+  "state_disagrees": {
+   "en": "disagrees with the machine's other sensors on whether it is running: check the sensor (or the drive, e.g. a broken coupling)",
+   "hi": "मशीन चल रही है या नहीं, इस पर बाक़ी सेंसरों से अलग: सेंसर जाँचें (या ड्राइव, जैसे टूटा कपलिंग)"
+  },
+  "residual_alone": {
+   "en": "alone departs from what the machine's other sensors imply",
+   "hi": "अकेला ही उससे हट रहा जो मशीन के बाक़ी सेंसर बताते हैं"
+  },
+  "misses_shared_sag": {
+   "en": "missed a voltage dip that the other panels on the same supply saw",
+   "hi": "उसी सप्लाई के बाक़ी पैनलों ने वोल्टेज गिरावट देखी, इसने नहीं"
+  },
+  "off_supply": {
+   "en": "reads above the other panels on the same supply: calibration check due",
+   "hi": "उसी सप्लाई के बाक़ी पैनलों से ज़्यादा पढ़ रहा: कैलिब्रेशन जाँच ज़रूरी"
+  },
+  "follows_ambient": {
+   "en": "reads like room air, not the running machine: the probe may have come off",
+   "hi": "चलती मशीन नहीं, कमरे की हवा जैसा पढ़ रहा: प्रोब शायद निकल गया"
+  }
+ },
+ "ui": {
+  "acked_entry": {
+   "en": "{zone}: acknowledged by {by}",
+   "hi": "{zone}: {by} ने स्वीकार किया"
+  }
+ }
+}

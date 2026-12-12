@@ -5,6 +5,9 @@ ESP32 sensor nodes would send. Faults can be injected live, or played as a loopi
     python -m enershield.sim run [--speed 2] [--tour] run every device in plant.json
     python -m enershield.sim inject motor-1 inner_race_014 [--param depth=0.4] [--duration 30]
     python -m enershield.sim inject motor-1 clear
+    python -m enershield.sim inject boiler-1 --sensor level-1 --sensor-fault loop_ne43 [--duration 60]
+    python -m enershield.sim inject --node boiler-1-node --sensor-fault node_brownout [--duration 3]
+Every device is seen through its sensor parts (enershield/instrument.py, which lists the sensor faults).
 
 Devices (each one is an asset in plant.json; a label goes to every device of that asset that knows it):
     motor-1 vibration    real CWRU bearing recordings: normal, inner_race_*, ball_*, outer_race_*
@@ -109,7 +112,8 @@ class Device:
                 self.events.pop(label, None)
 
     def reading(self, role, ts, **kw):
-        return Reading(self.zone, self.asset, self.sensors[role], role, UNITS.get(role, ""), ts, **kw)
+        typ = role.split(":")[0]                         # "voltage_waveform:L1" -> one phase's voltage sensor
+        return Reading(self.zone, self.asset, self.sensors[role], typ, UNITS.get(typ, ""), ts, **kw)
 
 
 UNITS = {"vibration": "g", "temperature": "degC", "run_state": "bool", "voltage_waveform": "V",
@@ -166,15 +170,20 @@ class Vibration(Device):
             filled += take
         return out
 
+    running = staticmethod(lambda: True)                 # build() ties it to the motor's run contact
+
     def step(self, ts):
         self.n += 1
-        return [self.reading("vibration", ts, fs=CWRU_FS, values=self.chunk(CWRU_FS).round(5).tolist())]
+        x = self.chunk(CWRU_FS) if self.running() else self.rng.normal(0, 0.004, CWRU_FS)   # stopped: sensor noise
+        return [self.reading("vibration", ts, fs=CWRU_FS, values=x.round(5).tolist())]
 
 
 class MotorThermal(Device):
     """Winding temperature, first-order: settles at 35 degC + 80 K x load^2 x cooling, time constant 15 min.
-    A healthy motor at 75 % load sits near 80 degC; a lost fan multiplies the rise by 2.5."""
+    A healthy motor at 75 % load sits near 80 degC; a lost fan multiplies the rise by 2.5. It also reports the motor's
+    current (a CT, 1 s RMS): 20 A x load while running, near zero while stopped."""
     labels = {"motor:fan_failure": {}, "motor:overload": {"load_pct": 130.0}}
+    running = staticmethod(lambda: True)                 # build() ties it to the motor's run contact
 
     def __init__(self, *a):
         super().__init__(*a)
@@ -182,34 +191,47 @@ class MotorThermal(Device):
 
     def step(self, ts):
         self.expire()
-        load = self.events.get("motor:overload", {}).get("load_pct", 75) / 100
+        on = self.running()
+        load = self.events.get("motor:overload", {}).get("load_pct", 75) / 100 if on else 0.0
         cooling = 2.5 if "motor:fan_failure" in self.events else 1.0
         self.temp += (35 + 80 * load ** 2 * cooling - self.temp) * (1 - math.exp(-1 / 900))
         self.n += 1
-        return [self.reading("temperature", ts, value=round(self.temp + float(self.rng.normal(0, 0.2)), 2))]
+        out = [self.reading("temperature", ts, value=round(self.temp + float(self.rng.normal(0, 0.2)), 2))]
+        if "current" in self.sensors:
+            amps = 20 * load * (1 + float(self.rng.normal(0, 0.01))) if on else abs(float(self.rng.normal(0, 0.02)))
+            out.append(self.reading("current", ts, value=round(amps, 3)))
+        return out
 
 
 class RunState(Device):
     """1 = running. The conveyor runs 240 s, stops 60 s; VisionGuard arms a camera's danger zone from it."""
     labels = {"run:stop": {}, "run:start": {}}
+    value = 1.0
 
     def step(self, ts):
         self.expire()
-        value = 0.0 if "run:stop" in self.events else 1.0 if "run:start" in self.events else float(self.n % 300 < 240)
+        self.value = 0.0 if "run:stop" in self.events else 1.0 if "run:start" in self.events else float(self.n % 300 < 240)
         self.n += 1
-        return [self.reading("run_state", ts, value=value)]
+        return [self.reading("run_state", ts, value=self.value)]
 
 
 class Panel(Device):
-    """Single-phase 230 V / 50 Hz panel: voltage and current waveforms, residual current and temperature, one
-    consistent picture per second (a sag shows on both; a short trips the breaker). The healthy supply is real,
-    not ideal: 3rd/5th harmonics (THD ~2.5 %), +-0.3 Hz drift, ~45 dB noise. Events are timed in samples."""
-    labels = {"pq:sag": {"depth": 0.5}, "pq:swell": {"magnitude": 1.3}, "pq:interruption": {},
+    """230 V / 50 Hz panel: voltage and current waveforms, residual current and temperature, one consistent picture
+    per second (a sag shows on both; a short trips the breaker). The healthy supply is real, not ideal: 3rd/5th
+    harmonics (THD ~2.5 %), +-0.3 Hz drift, ~45 dB noise. Events are timed in samples.
+    3-phase when the sensors name phases (roles "voltage_waveform:L1", "current_waveform:N"): phases 120 degrees
+    apart, any event takes `phase` (1-3) to hit one phase only, plus pq:unbalance (drop: one phase's voltage falls by
+    this fraction) and load:neutral (amps of 3rd-harmonic current per phase: triplens add up in the neutral).
+    load:limited_short: a short on a current-limited source (inverter, UPS): the voltage collapses while the current
+    is held at limit_x x rated, then the source trips."""
+    labels = {"load:limited_short": {"limit_x": 1.5}, "pq:unbalance": {"drop": 0.1}, "load:neutral": {"amps": 10.0},
+              "pq:sag": {"depth": 0.5}, "pq:swell": {"magnitude": 1.3}, "pq:interruption": {},
               "pq:harmonics": {"thd": 0.12}, "pq:flicker": {"depth": 0.03, "hz": 8.8}, "pq:transient": {},
               "load:overload": {"factor": 1.3}, "load:short_circuit": {}, "load:inrush": {"peak_x_rated": 2.4},
               "load:arc": {}, "load:leakage": {"milliamps": 40.0}, "load:hot_joint": {"deg_c": 45.0}}
     default_s = {"pq:sag": 0.1, "pq:swell": 0.1, "pq:interruption": 0.2, "pq:transient": 0.01,
-                 "load:short_circuit": 0.06, "load:inrush": 0.4}
+                 "load:short_circuit": 0.06, "load:inrush": 0.4, "load:limited_short": 10.0}
+    THREE_ONLY = {"pq:unbalance", "load:neutral"}
     LOAD, PF = 0.4, 0.5                # normal load 40 % of rated; lagging power-factor angle (rad)
 
     def __init__(self, zone, asset, sensors, rng, fs=10000, nominal_v=230, line_hz=50, rated_a=63):
@@ -219,12 +241,13 @@ class Panel(Device):
         self.phase, self.tripped = 0.0, False
         self.bg = rng.uniform(0, 2 * np.pi, 2)
         self.temp, self.joint = 35 + 30 * self.LOAD ** 2, 0.0
+        self.three = [p for p in ("L1", "L2", "L3") if f"voltage_waveform:{p}" in sensors]
 
     def apply(self, label, params=None, duration_s=None, offset_s=0.0):
         if label == "clear":
             self.list, self.tripped = [], False
             return True
-        if label not in self.labels:
+        if label not in self.labels or (label in self.THREE_ONLY or "phase" in (params or {})) and not self.three:
             return False
         start = self.n + round(offset_s * self.fs)
         dur = duration_s or self.default_s.get(label)
@@ -241,15 +264,24 @@ class Panel(Device):
         self.phase = float((self.phase + 2 * np.pi * self.f * N / fs) % (2 * np.pi))
         residual = abs(self.rng.normal(0.0005, 0.0003)) + sum(
             e[1]["milliamps"] / 1000 for e in self.list if e[0] == "load:leakage" and live(e).any())
-        trip_at = next((e[3] for e in self.list if e[0] == "load:short_circuit" and e[3] is not None
-                        and self.n <= e[3] <= self.n + N), None)
+        trip_at = next((e[3] for e in self.list if e[0] in ("load:short_circuit", "load:limited_short")
+                        and e[3] is not None and self.n <= e[3] <= self.n + N), None)
         self.tripped |= trip_at is not None
-        v, i = self.wave(k, theta, trip_at, live)
+        out, total = [], 0
+        for j, ph in enumerate(self.three or [None]):
+            v, i = self.wave(k, theta - 2 * np.pi * j / 3, trip_at, live, j)
+            total = total + i
+            sfx = f":{ph}" if ph else ""
+            out += [self.reading("voltage_waveform" + sfx, ts, fs=fs, values=np.clip(v, -1500, 1500).round(2).tolist()),
+                    self.reading("current_waveform" + sfx, ts, fs=fs, values=np.clip(i, -10000, 10000).round(3).tolist())]
+            if j == 0:
+                first = i
+        if "current_waveform:N" in self.sensors:         # Kirchhoff: the neutral carries what the phases don't cancel
+            out.append(self.reading("current_waveform:N", ts, fs=fs, values=np.clip(total, -10000, 10000).round(3).tolist()))
+        i = first
         self.list = [e for e in self.list if e[3] is None or e[3] > self.n + N]
         self.n += N
-        out = [self.reading("voltage_waveform", ts, fs=fs, values=np.clip(v, -1500, 1500).round(2).tolist()),
-               self.reading("current_waveform", ts, fs=fs, values=np.clip(i, -10000, 10000).round(3).tolist()),
-               self.reading("residual_current", ts, value=round(float(residual), 5))]
+        out.append(self.reading("residual_current", ts, value=round(float(residual), 5)))
         if "temperature" in self.sensors:
             load = float(np.sqrt(np.mean(i ** 2))) / self.rated
             self.temp += (35 + 30 * min(load, 3.0) ** 2 - self.temp) * (1 - np.exp(-1 / 900))
@@ -258,7 +290,7 @@ class Panel(Device):
             out.append(self.reading("temperature", ts, value=round(self.temp + self.joint + float(self.rng.normal(0, 0.2)), 2)))
         return out
 
-    def wave(self, k, theta, trip_at, live):
+    def wave(self, k, theta, trip_at, live, j=0):
         N, fs = len(k), self.fs
         v_amp, i_amp = np.ones(N), np.full(N, self.LOAD)
         v_extra = 0.02 * np.sin(3 * theta + self.bg[0]) + 0.015 * np.sin(5 * theta + self.bg[1])
@@ -266,7 +298,7 @@ class Panel(Device):
         arc = np.zeros(N, dtype=bool)
         for label, p, start, end in self.list:
             m = live([label, p, start, end])
-            if not m.any():
+            if not m.any() or self.three and "phase" in p and int(p["phase"]) != j + 1:
                 continue
             if label == "pq:sag":
                 v_amp[m] *= p["depth"]; i_amp[m] *= p["depth"]
@@ -292,6 +324,12 @@ class Panel(Device):
                 i_amp[m] *= 1 + (p["peak_x_rated"] / self.LOAD - 1) * held
             elif label == "load:arc":
                 arc |= m
+            elif label == "load:limited_short":              # the inverter holds the current at its limit
+                v_amp[m] *= 0.05; i_amp[m] = p["limit_x"]
+            elif label == "pq:unbalance" and j + 1 == int(p.get("phase", 1)):
+                v_amp[m] *= 1 - p["drop"]
+            elif label == "load:neutral":                    # 3rd harmonic: 3 x 120 degrees = 360, the phases add up
+                i_extra = i_extra + m * p["amps"] / (self.rated * self.LOAD) * np.sin(3 * (theta - self.PF))
         if self.tripped:
             off = k >= (trip_at if trip_at is not None else self.n)
             v_amp[off] *= 0.02; i_amp[off] = 0.0
@@ -409,8 +447,15 @@ class Boiler(Device):
         return out
 
 
-def build(seed=42) -> list[Device]:
-    """Every simulated device in plant.json."""
+def build(seed=42):
+    """Every simulated device in plant.json, each seen through its sensor parts."""
+    from enershield.instrument import Instrumented
+    parts = np.random.default_rng(seed + 1)
+    return [Instrumented(d, {s["id"]: s for z in plant()["zones"] for a in z["assets"] if a["id"] == d.asset
+                             for s in a["sensors"]}, np.random.default_rng(parts.integers(2 ** 32))) for d in devices(seed)]
+
+
+def devices(seed=42) -> list[Device]:
     rng = np.random.default_rng(seed)
     sub = lambda: np.random.default_rng(rng.integers(2 ** 32))     # noqa: E731
     devices = []
@@ -419,13 +464,14 @@ def build(seed=42) -> list[Device]:
             by_type = {s["type"]: s["id"] for s in a["sensors"]}
             pick = lambda *types: {t: by_type[t] for t in types if t in by_type}   # noqa: E731
             if a["kind"] == "motor":
-                devices += [Vibration(z["id"], a["id"], pick("vibration"), sub()),
-                            MotorThermal(z["id"], a["id"], pick("temperature"), sub()),
-                            RunState(z["id"], a["id"], pick("run_state"), sub())]
+                vib, th = Vibration(z["id"], a["id"], pick("vibration"), sub()), MotorThermal(z["id"], a["id"], pick("temperature", "current"), sub())
+                rs = RunState(z["id"], a["id"], pick("run_state"), sub())
+                vib.running = th.running = lambda rs=rs: rs.value >= 0.5     # one machine: it stops as a whole
+                devices += [vib, th, rs]
             elif a["kind"] == "panel":
-                devices.append(Panel(z["id"], a["id"], pick("voltage_waveform", "current_waveform", "residual_current",
-                                                             "temperature"), sub(), nominal_v=a["nominal_voltage_v"],
-                                     line_hz=a["line_hz"], rated_a=a["rated_current_a"]))
+                roles = {s["type"] + (f":{s['phase']}" if s.get("phase") else ""): s["id"] for s in a["sensors"]}
+                devices.append(Panel(z["id"], a["id"], roles, sub(), fs=a.get("fs", 10000),
+                                     nominal_v=a["nominal_voltage_v"], line_hz=a["line_hz"], rated_a=a["rated_current_a"]))
             elif a["kind"] == "air_monitor":
                 devices.append(Air(z["id"], a["id"], pick(*Air.BASE, "gas_raw"), sub()))
             elif a["kind"] == "boiler":
@@ -458,6 +504,9 @@ def run(speed=1.0, tour=False, seed=42):
             c = inbox.get()
             commands.append((c["asset"], c["label"], c))
         for asset, label, c in commands:
+            if c and c.get("sensor_fault"):
+                print(f"[{n}s] {sensor_fault(devices, c)}", flush=True)
+                continue
             took = [d.apply(label, (c or {}).get("params"), (c or {}).get("duration_s"))
                     for d in devices if d.asset == asset]
             print(f"[{n}s] {asset} {label}" + ("" if any(took) else "  (unknown asset or label, ignored)"), flush=True)
@@ -465,6 +514,24 @@ def run(speed=1.0, tour=False, seed=42):
             for r in d.step(start + n):
                 mqtt.publish(r.topic, dumps(r))
         time.sleep(max(0.0, t0 + (n + 1) / speed - time.monotonic()))
+
+
+def sensor_fault(devices, c):
+    """A sensor fault on one sensor, or (with node) on every sensor wired to that node."""
+    kind, params, dur = c["sensor_fault"], c.get("params") or {}, c.get("duration_s")
+    if c.get("node"):
+        hit = [(d, sid) for d in devices for sid, s in d.layout.items()
+               if s.get("node") == c["node"] and sid in d.dev.sensors.values()]
+        errs = [d.fault(sid, kind, params, dur) for d, sid in hit]
+        return f"node {c['node']}: {kind} on {len(hit)} sensors" + ("" if hit and not any(errs) else f"  ({[e for e in errs if e] or 'no such node'})")
+    if kind == "clear":
+        for d in devices:
+            if d.asset == c["asset"]:
+                d.end_all()
+        return f"{c['asset']}: sensor faults cleared"
+    errs = [d.fault(c["sensor"], kind, params, dur) for d in devices if d.asset == c["asset"] and c["sensor"] in d.layout
+            and c["sensor"] in d.dev.sensors.values()]
+    return f"{c['asset']}/{c['sensor']}: {kind}" + ("" if errs and not any(errs) else f"  ({errs or 'no such sensor'})")
 
 
 def main():
@@ -475,8 +542,11 @@ def main():
     r.add_argument("--speed", type=float, default=1.0)
     r.add_argument("--tour", action="store_true", help="loop a demo tour of faults through every zone")
     i = sub.add_parser("inject")
-    i.add_argument("asset")
-    i.add_argument("label", help="a fault label, or 'clear'")
+    i.add_argument("asset", nargs="?")
+    i.add_argument("label", nargs="?", help="a fault label, or 'clear'")
+    i.add_argument("--sensor")
+    i.add_argument("--sensor-fault", help="a sensor fault (enershield/instrument.py), or 'clear'")
+    i.add_argument("--node", help="every sensor on this node (node_brownout)")
     i.add_argument("--param", action="append", default=[], help="name=value")
     i.add_argument("--duration", type=float)
     a = ap.parse_args()
@@ -487,8 +557,11 @@ def main():
     else:
         params = {k: float(v) for k, v in (p.split("=", 1) for p in a.param)}
         c = client("sim-inject")
-        c.publish("sim/cmd", json.dumps({"asset": a.asset, "label": a.label, "params": params,
-                                         "duration_s": a.duration}), qos=1).wait_for_publish(5)
+        if not (a.node or a.asset and (a.label or a.sensor_fault)):
+            ap.error("inject needs ASSET LABEL, ASSET --sensor S --sensor-fault KIND, or --node N --sensor-fault KIND")
+        c.publish("sim/cmd", json.dumps({"asset": a.asset, "label": a.label, "params": params, "duration_s": a.duration,
+                                         "sensor": a.sensor, "sensor_fault": a.sensor_fault, "node": a.node}),
+                  qos=1).wait_for_publish(5)
         c.disconnect()
 
 

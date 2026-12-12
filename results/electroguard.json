@@ -44,6 +44,21 @@
       "expected": "arc_fault",
       "rate": 1.0
     },
+    "load:limited_short": {
+      "n": 10,
+      "expected": "short_circuit",
+      "rate": 1.0
+    },
+    "3-phase unbalance": {
+      "n": 10,
+      "expected": "phase_imbalance",
+      "rate": 1.0
+    },
+    "3-phase neutral": {
+      "n": 10,
+      "expected": "electrical_overload",
+      "rate": 1.0
+    },
     "load:leakage": {
       "n": 10,
       "expected": "earth_leakage",

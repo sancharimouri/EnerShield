@@ -16,7 +16,25 @@ Rules come from the standards (no training); each is scored so 0.5 = the standar
     arc_fault            series arc: flat current at the zero crossings, high-frequency noise, uneven cycles
     earth_leakage        residual current > 15 mA (full at 30 mA, where an RCD trips)
     panel_overheating    panel temperature > 70 degC (full at 90), PVC insulation's limit: loose joints start panel fires
-One opinion per sensor: voltage-1 (power quality), current-1 (load faults), residual-1, temp-1.
+    phase_imbalance      3-phase: voltage unbalance |V2|/|V1| over 3 s > 2 % (EN 50160; full at 5 %), or a reversed
+                         phase sequence; on a panel feeding one 3-phase motor ("motor": true) also a lost phase
+                         (single-phasing: a blown fuse) or current unbalance over 15 %
+    the neutral          3-phase: the neutral CT (or L1+L2+L3 when there is none) gets the same thermal overload model:
+                         triplen harmonics from computers and LED drivers add up in the neutral, which has no breaker
+A short on a current-limited source (inverter, UPS: only ~1.1-2x rated): the current jumps as the voltage vanishes
+(>= 1.15x the load 3 s before, and >= +0.2x rated). That is short_circuit 1.0, held while the voltage stays gone and the
+current raised (5 s through lost readings, 60 s at most: a source trips a short within seconds).
+Sensor checks (physics, so a healthy supply can't trip them), as sensor_suspect:<kind> evidence at confidence 0.5:
+    stuck                    almost no swing around a steady offset: mains has no DC. Not judged.
+    saturated                5+ equal samples at a frame extreme beyond the nominal peak (an ADC at its limit). Still
+                             judged, but it under-reads: with a voltage collapse it is short_circuit 0.5 at least.
+    no_voltage_with_current  no voltage for 2 frames while the same conductor carries an ordinary load (0.1-2x
+                             rated): a lost voltage sensor, not a power cut (no current) or a bolted fault (huge
+                             current). That voltage is then not judged; its view goes silent (No data, never safe).
+A channel that stops arriving doesn't hold the others back: after 1.5 s the rest are judged at confidence 0.5.
+One opinion per sensor: each phase's voltage (power quality) and current (load faults), residual, temperature, the
+neutral, and "phase-balance" for the cross-phase rules. Daily summary per panel (worst THD, Pst and unbalance, alarm
+episodes per hazard): logs/pq-daily.jsonl, written when the panel's next UTC day starts.
 
     python -m enershield.electroguard run
     python -m enershield.electroguard evaluate    -> results/electroguard.json
@@ -34,6 +52,9 @@ from scipy.signal import bilinear, butter, lfilter, lfilter_zi, sosfilt, sosfilt
 from enershield.messages import Reading, Risk, client, dumps, loads, plant
 
 TAIL_CYCLES, SETTLE_S, MIN_TRANSIENT = 9, 0.12, 0.2
+WAVES, VUF_LIMIT, CLIP_RUN, NOVOLT_FRAMES = ("voltage_waveform", "current_waveform"), 0.02, 5, 2
+RISE_X, PRE_FAULT_S, HOLD_S, LIMITED_MAX_S, GAP_S, LATE_S = 1.15, 3, 5, 60, 1.5, 1.5
+PQ_WORST = ("thd", "pst", "voltage_unbalance_pct", "current_unbalance_pct")
 K_NO_TRIP, K_TRIP = 1.05, 1.2
 TAU_S = 10 / math.log(7.2 ** 2 / (7.2 ** 2 - K_TRIP ** 2))   # class 10: 7.2x rated trips in 10 s from cold
 CAUSAL = ["short_circuit", "arc_fault", "electrical_overload", "supply_interruption", "voltage_sag", "voltage_swell",
@@ -263,42 +284,248 @@ class Panel:
         self.thd_hist, self.theta = [], None
         self.flicker, self.flag_until, self.noise = None, -1, deque(maxlen=60)
         self.latest = {}                         # scalar sensor type -> (ts, value)
-        self.waves = {}                          # ts -> {type: Reading}
+        self.waves = {}                          # ts -> {(type, phase): Reading}
+        self.novolt, self.pre_i, self.limited, self.v_gone = 0, None, None, None   # the sensor checks, per conductor
+        self.vuf = deque()                       # (ts, unbalance) for the 3 s value
+
+
+def phasor(x, fs, f):
+    """The fundamental's complex amplitude over whole cycles."""
+    n = int(len(x) // (fs / f) * (fs / f))
+    return 2 / n * np.sum(x[:n] * np.exp(-2j * np.pi * f * np.arange(n) / fs))
+
+
+def longest_run(mask):
+    idx = np.flatnonzero(mask)
+    return int(max(len(r) for r in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1))) if idx.size else 0
 
 
 class ElectroGuard:
     def __init__(self, layout=None):
+        from enershield.instrument import DeviceScreen
         layout = layout or plant()
-        self.panels = {(z["id"], a["id"]): Panel(a) for z in layout["zones"] for a in z["assets"] if a["kind"] == "panel"}
-        self.ids = {(z["id"], a["id"]): {s["type"]: s["id"] for s in a["sensors"]}
-                    for z in layout["zones"] for a in z["assets"] if a["kind"] == "panel"}
+        self.screen = DeviceScreen(layout)
+        self.panels, self.cfg, self.ch, self.cond = {}, {}, {}, {}
+        self.days, self.pq_log = {}, None                # daily power-quality summary (run_live sets the file)
+        for z in layout["zones"]:
+            for a in z["assets"]:
+                if a["kind"] == "panel":
+                    key = (z["id"], a["id"])
+                    self.panels[key], self.cfg[key] = Panel(a), a
+                    self.ch[key] = {s["id"]: (s["type"], s.get("phase")) for s in a["sensors"]}
+
+    def state(self, key, ph):
+        """One conductor's state: the panel itself when single-phase."""
+        return self.panels[key] if ph is None else self.cond.setdefault((key, ph), Panel(self.cfg[key]))
 
     def ingest(self, r: Reading) -> list[Risk]:
-        """A second is judged once its voltage and current waveforms are both in (the latest residual current and
-        temperature are judged with it)."""
-        p = self.panels.get((r.zone, r.asset))
-        if p is None:
+        """A second is judged once all its waveforms are in (the latest residual current and temperature are judged
+        with it); a channel later than 1.5 s doesn't hold the rest back."""
+        key = (r.zone, r.asset)
+        p, ch = self.panels.get(key), self.ch.get(key, {})
+        if p is None or r.sensor not in ch:
             return []
+        typ, ph = ch[r.sensor]
         if r.values is None:
-            p.latest[r.type] = (r.ts, r.value)
+            if (r := self.screen.screen(r)) and r.quality != "bad" and r.value is not None:   # bad or power-on: a gap
+                p.latest[typ] = (r.ts, r.value)
             return []
+        out = []
+        for t in sorted(t for t in p.waves if t < r.ts - LATE_S):  # a channel went silent: judge what came
+            out += self.views(key, t, self.judge_all(key, t, p.waves.pop(t)), complete=False)
         w = p.waves.setdefault(r.ts, {})
-        w[r.type] = r
-        if {"voltage_waveform", "current_waveform"} <= set(w):
+        w[(typ, ph)] = r
+        if {k for k in ch.values() if k[0] in WAVES} <= set(w):
             del p.waves[r.ts]
             p.waves = {t: x for t, x in p.waves.items() if t > r.ts}
-            return self.views(r.zone, r.asset, r.ts, self.judge(p, r.ts, w["voltage_waveform"], w["current_waveform"]))
-        return []
-
-    def views(self, zone, asset, ts, found):
-        out = []
-        for typ, hazards in VIEWS.items():
-            mine = [f for f in found if f[0] in hazards]
-            if mine and typ in self.ids[(zone, asset)]:
-                h, s, ev = max(mine, key=lambda f: (f[1], -CAUSAL.index(f[0]) if f[0] in CAUSAL else 0))
-                out.append(Risk("electroguard", zone, asset, self.ids[(zone, asset)][typ], h, round(s, 4), 0.9, ts,
-                                ttl_s=10, evidence=ev))
+            out += self.views(key, r.ts, self.judge_all(key, r.ts, w))
         return out
+
+    def views(self, key, ts, per, complete=True):
+        """per: sensor -> (findings, notes, doubtful). One Risk per sensor: its worst finding, the cause first."""
+        out = []
+        for sensor, (found, notes, doubtful) in per.items():
+            if not found:
+                continue
+            h, s, ev = max(found, key=lambda f: (f[1], -CAUSAL.index(f[0]) if f[0] in CAUSAL else 0))
+            ev = dict(ev) | notes
+            minutes = ev.pop("_minutes", None)
+            out.append(Risk("electroguard", *key, sensor, h, round(s, 4), 0.9 if complete and not doubtful else 0.5,
+                            ts, ttl_s=10, evidence=ev, minutes_to_critical=minutes))
+        self.daily(key, ts, out)
+        return out
+
+    def daily(self, key, ts, risks):
+        """Worst THD/Pst/unbalance and alarm episodes per hazard, one line per panel per UTC day."""
+        from datetime import datetime, timezone
+        day = datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
+        d = self.days.get(key)
+        if d is not None and d["day"] != day:
+            self.write_day(self.days.pop(key))
+            d = None
+        if d is None:
+            d = self.days[key] = {"day": day, "zone": key[0], "asset": key[1], "worst": {}, "episodes": {}, "_on": set()}
+        for r in risks:
+            for k in PQ_WORST:
+                if k in r.evidence:
+                    d["worst"][k] = max(d["worst"].get(k, r.evidence[k]), r.evidence[k])
+            if r.score >= 0.5 and (r.sensor, r.hazard) not in d["_on"]:
+                d["episodes"][r.hazard] = d["episodes"].get(r.hazard, 0) + 1
+            d["_on"] = {x for x in d["_on"] if x[0] != r.sensor} | ({(r.sensor, r.hazard)} if r.score >= 0.5 else set())
+
+    def write_day(self, d):
+        if self.pq_log:
+            Path(self.pq_log).parent.mkdir(parents=True, exist_ok=True)
+            with open(self.pq_log, "a") as f:
+                f.write(json.dumps({k: v for k, v in d.items() if k != "_on"}) + "\n")
+
+    def judge_all(self, key, ts, w):
+        """Every finding for this second, by the sensor it belongs to."""
+        p, ch = self.panels[key], self.ch[key]
+        sid = {v: k for k, v in ch.items()}
+        per = {}
+        probs = self.problems(key, w, ts)
+        three = any(ph for _, ph in ch.values())
+
+        def put(k, found, ph=None):
+            name = sid.get(k, k[0])
+            f, notes, doubtful = per.setdefault(name, ([], {}, False))
+            tag = {f"phase:{ph}": 1.0} if three and ph else {}
+            f += [(h, sc, ev | tag) for h, sc, ev in found]
+            if k in probs:
+                notes[f"sensor_suspect:{probs[k]}"] = 1.0
+                # a current clipped above rated still proves a large current: only other problems cost confidence
+                per[name] = (f, notes, doubtful or not (k[0] == "current_waveform" and probs[k] == "saturated"))
+        for k in probs:
+            put(k, [])
+        volts = {ph: r for (t, ph), r in w.items() if t == "voltage_waveform" and probs.get((t, ph)) not in
+                 ("stuck", "no_voltage_with_current")}
+        currents = {ph: r for (t, ph), r in w.items() if t == "current_waveform" and probs.get((t, ph)) != "stuck"}
+        los = {}
+        for ph, vr in sorted(volts.items(), key=lambda kv: str(kv[0])):
+            found = []
+            los[ph] = self.voltage(self.state(key, ph), np.asarray(vr.values, float), vr.fs, ts, found)
+            put(("voltage_waveform", ph), found, ph)
+        for t, ph in ch.values():
+            if t == "voltage_waveform" and ph not in volts:
+                self.state(key, ph).open_run.clear()       # a missing voltage breaks any run in progress
+        for ph, ir in sorted(currents.items(), key=lambda kv: str(kv[0])):
+            found = []
+            lo = los.get(ph, min(los.values()) if three and los and ph != "N" else None)
+            self.current(self.state(key, ph), np.asarray(ir.values, float), ir.fs, lo, found, neutral=ph == "N")
+            st = self.state(key, ph)
+            if probs.get(("current_waveform", ph)) == "saturated" and lo is not None and lo < 0.8:
+                found.append(("short_circuit", 0.5, {"min_rms_pu": round(lo, 3)}))    # a clipped ADC under-reads
+            if st.limited:                                  # a short the source holds to ~1-2x rated
+                found.append(("short_circuit", 1.0, {"current_rise_x": round(st.limited[0], 2),
+                                                      "pre_fault_current_x_rated": round(st.limited[1], 2)}))
+            put(("current_waveform", ph), found, ph)
+        same = lambda rs: len(rs) == 3 and len({(r.ts, r.fs, len(r.values)) for r in rs.values()}) == 1   # noqa: E731
+        three_i = {ph: r for ph, r in currents.items() if ph in ("L1", "L2", "L3")}
+        if three and ("current_waveform", "N") not in sid and same(three_i):
+            found = []                                      # Kirchhoff: the neutral is L1 + L2 + L3
+            n = sum(np.asarray(r.values, float) for r in three_i.values())
+            self.current(self.state(key, "N"), n, three_i["L1"].fs, None, found, neutral=True)
+            put(("neutral", None), found)
+        if three:
+            found = []
+            self.unbalance(p, {ph: r for ph, r in volts.items() if ph != "N"}, ts, found)
+            if self.cfg[key].get("motor") and same(three_i):
+                self.motor_phases(p, three_i, found)
+            if found:
+                put(("phase-balance", None), found)
+        if (res := p.latest.get("residual_current")) and abs(ts - res[0]) <= 30:
+            put(("residual_current", None), [("earth_leakage", ramp(res[1] * 1000, 15.0, 30.0), {"residual_mA": round(res[1] * 1000, 2)})])
+        if (t := p.latest.get("temperature")) and abs(ts - t[0]) <= 30:
+            put(("temperature", None), [("panel_overheating", ramp(t[1], 70.0, 90.0), {"panel_c": t[1]})])
+        seen = {k: v for _, notes, _ in per.values() for k, v in notes.items()}
+        return {name: (f, seen | notes, d) for name, (f, notes, d) in per.items()}   # every view says what's suspect
+
+    def problems(self, key, w, ts):
+        """(type, phase) -> stuck / saturated / no_voltage_with_current, for channels that can't be right. Also
+        follows each conductor's current-limited short."""
+        p, out, rms = self.panels[key], {}, {}
+        for k, rd in w.items():
+            x = np.asarray(rd.values, float)
+            pk = (p.v_nom if k[0] == "voltage_waveform" else p.rated) * math.sqrt(2)
+            rms[k] = float(np.sqrt(np.mean(x ** 2)))
+            if np.ptp(x) < 0.02 * pk and abs(float(x.mean())) > 0.05 * pk:
+                out[k] = "stuck"
+            elif any(abs(e) >= pk and longest_run(x == e) >= CLIP_RUN for e in (x.max(), x.min())):
+                out[k] = "saturated"
+        level = {}
+        for (t, ph), rd in w.items():
+            if t == "current_waveform" and (t, ph) not in out:
+                hc = half_cycle_rms(np.asarray(rd.values, float), rd.fs, p.f0) / p.rated
+                level[ph] = (float(np.median(hc)), float(hc.min()), float(hc.max())) if hc.size else None
+        vph = {ph for t, ph in rms if t == "voltage_waveform"}
+        for ph in {ph for t, ph in self.ch[key].values() if t == "voltage_waveform"} - vph:
+            st = self.state(key, ph)
+            st.novolt = 0                                   # no voltage reading: "in a row" starts again
+            if st.limited and level.get(ph) and level[ph][0] >= max(0.1, RISE_X * st.limited[1]):
+                st.limited = (*st.limited[:2], ts, st.limited[3])    # the current alone keeps confirming it
+        for ph in {ph for t, ph in self.ch[key].values()}:
+            st = self.state(key, ph)
+            if st.limited and (ts - st.limited[2] > HOLD_S or ts - st.limited[3] > LIMITED_MAX_S):
+                st.limited = None                           # unconfirmed too long, or longer than any source holds one
+        for ph in vph:
+            st, vk, lv = self.state(key, ph), ("voltage_waveform", ph), level.get(ph)
+            gone = vk not in out and rms[vk] < 0.1 * p.v_nom
+            vanished = gone and st.v_gone is not None and not st.v_gone[1] and 0 < ts - st.v_gone[0] <= GAP_S
+            if vk not in out:
+                st.v_gone = (ts, gone)
+            if lv and vk not in out and rms[vk] >= 0.8 * p.v_nom:
+                st.pre_i = (ts, lv[0])
+            if st.limited:
+                if vk not in out and not gone or lv and lv[0] < max(0.1, RISE_X * st.limited[1]):
+                    st.limited = None                       # voltage back, tripped, or the old load again
+                elif gone and lv:
+                    st.limited = (*st.limited[:2], ts, st.limited[3])
+            elif vanished and lv and st.pre_i and 0 < ts - st.pre_i[0] <= PRE_FAULT_S:
+                pre = st.pre_i[1]
+                if lv[0] >= RISE_X * pre and lv[0] - pre >= 0.2:     # the current jumped as the voltage went
+                    st.limited = (lv[0] / max(pre, 1e-3), pre, ts, ts)
+            ordinary = gone and not st.limited and lv is not None and lv[1] > 0.1 and lv[2] <= 2.0
+            st.novolt = st.novolt + 1 if ordinary else 0
+            if st.novolt >= NOVOLT_FRAMES:
+                out[vk] = "no_voltage_with_current"
+        return out
+
+    @staticmethod
+    def unbalance(p, volts, ts, found):
+        """Voltage unbalance |V2|/|V1| from the three fundamental phasors (IEC 61000-4-30), over 3 s."""
+        if set(volts) != {"L1", "L2", "L3"} or len({(r.ts, r.fs, len(r.values)) for r in volts.values()}) != 1:
+            return                                          # 1 ms apart is 18 degrees: fakes a large unbalance
+        fs = volts["L1"].fs
+        f = frequency(np.asarray(volts["L1"].values, float), fs, p.f0)
+        va, vb, vc = (phasor(np.asarray(volts[ph].values, float), fs, f) for ph in ("L1", "L2", "L3"))
+        a = np.exp(2j * np.pi / 3)
+        v1, v2 = abs(va + a * vb + a * a * vc) / 3, abs(va + a * a * vb + a * vc) / 3
+        if max(v1, v2) < 0.1 * p.v_nom * math.sqrt(2):
+            return                                          # no supply: the interruption rule speaks
+        rev = v2 > v1
+        p.vuf.append((ts, min(v1, v2) / max(v1, v2)))
+        while p.vuf[0][0] <= ts - 3:
+            p.vuf.popleft()
+        vuf = math.sqrt(np.mean([u * u for _, u in p.vuf]))
+        found.append(("phase_imbalance", 1.0 if rev else ramp(vuf, VUF_LIMIT, 0.05),
+                      {"voltage_unbalance_pct": round(100 * vuf, 2)} | ({"phase_sequence_reversed": 1.0} if rev else {})))
+
+    @staticmethod
+    def motor_phases(p, currents, found):
+        """A panel feeding one 3-phase motor: a lost phase (single-phasing) or large current unbalance overheats it."""
+        rms = {ph: float(np.sqrt(np.mean(np.asarray(r.values, float) ** 2))) / p.rated for ph, r in currents.items()}
+        lost = [ph for ph, x in sorted(rms.items()) if x < 0.05]
+        if lost and max(rms.values()) > 0.2:
+            found.append(("phase_imbalance", 1.0, {f"phase_lost:{lost[0]}": round(rms[lost[0]], 3)}))
+            return
+        fs = currents["L1"].fs
+        f = frequency(np.asarray(currents["L1"].values, float), fs, p.f0)
+        ia, ib, ic = (phasor(np.asarray(currents[ph].values, float), fs, f) for ph in ("L1", "L2", "L3"))
+        a = np.exp(2j * np.pi / 3)
+        i1, i2 = abs(ia + a * ib + a * a * ic) / 3, abs(ia + a * a * ib + a * ic) / 3
+        if i1 >= 0.2 * p.rated * math.sqrt(2):              # lightly loaded: unbalance means little
+            found.append(("phase_imbalance", ramp(i2 / i1, 0.15, 0.4), {"current_unbalance_pct": round(100 * i2 / i1, 1)}))
 
     def judge(self, p: Panel, ts, vr: Reading, ir: Reading):
         """Every finding for this second: [(hazard, score, evidence)]."""
@@ -402,15 +629,22 @@ class ElectroGuard:
                       {"burstiness": round(b["burstiness"], 2), "transient_ratio": round(b["ratio"], 4)}))
         return explained
 
-    def current(self, p: Panel, i, fs, lo, found):
-        peak_x = float((half_cycle_rms(i, fs, p.f0) / p.rated).max())
-        sc = ramp(peak_x, 10.0, 20.0) if lo is None else ramp(peak_x, 5.0, 10.0) if lo < 0.8 else min(0.49, ramp(peak_x, 5.0, 10.0))
-        found.append(("short_circuit", sc, {"max_halfcycle_current_x_rated": round(peak_x, 2)}))
+    def current(self, p: Panel, i, fs, lo, found, neutral=False):
+        if not neutral:                                  # the neutral has no short-circuit or arc rule
+            peak_x = float((half_cycle_rms(i, fs, p.f0) / p.rated).max())
+            sc = ramp(peak_x, 10.0, 20.0) if lo is None else ramp(peak_x, 5.0, 10.0) if lo < 0.8 else min(0.49, ramp(peak_x, 5.0, 10.0))
+            found.append(("short_circuit", sc, {"max_halfcycle_current_x_rated": round(peak_x, 2)}))
         load2 = float(np.mean(i ** 2)) / p.rated ** 2
         # unknown history: steady if within rating, cold if above it (a start in progress isn't old heat)
         p.theta = (load2 if load2 <= 1 else 0.0) if p.theta is None else load2 + (p.theta - load2) * math.exp(-len(i) / fs / TAU_S)
-        found.append(("electrical_overload", ramp(p.theta, K_NO_TRIP ** 2, K_TRIP ** 2),
-                      {"current_x_rated": round(math.sqrt(load2), 3), "thermal_load_pct": round(100 * p.theta / K_TRIP ** 2, 1)}))
+        trip = K_TRIP ** 2
+        found.append(("electrical_overload", ramp(p.theta, K_NO_TRIP ** 2, trip),
+                      {"neutral_current_x_rated" if neutral else "current_x_rated": round(math.sqrt(load2), 3),
+                       "thermal_load_pct": round(100 * p.theta / trip, 1)}
+                      | ({"_minutes": round(TAU_S * math.log((load2 - p.theta) / (load2 - trip)) / 60, 1)}
+                         if p.theta < trip < load2 else {})))     # heading for the trip region: minutes to it
+        if neutral:
+            return
         hc = half_cycle_rms(i, fs, p.f0) / p.rated
         if fs >= 10_000 and not (hc.max() > 0.2 and hc.min() < 0.02):     # not judged while the breaker opens
             shoulder, hf, var = arc_signs(i, fs, p.f0)
@@ -485,6 +719,10 @@ def stream(guard, v_pu, rng, snr_db, f, fs=10_000, rated=63.0, ts0=1000):
 PANEL = {"zones": [{"id": "z", "assets": [{"id": "panel", "kind": "panel", "nominal_voltage_v": 230, "line_hz": 50,
                                            "rated_current_a": 63,
                                            "sensors": [{"id": t, "type": t} for t in VIEWS]}]}]}
+PANEL3 = {"zones": [{"id": "z", "assets": [{"id": "panel", "kind": "panel", "nominal_voltage_v": 230, "line_hz": 50,
+                                            "rated_current_a": 63, "sensors": [
+    *[{"id": f"{t[0]}-{ph}", "type": t, "phase": ph} for t in WAVES for ph in ("L1", "L2", "L3")],
+    {"id": "residual_current", "type": "residual_current"}]}]}]}
 
 
 def evaluate_literature(n=200, seed=2028):
@@ -516,6 +754,9 @@ def evaluate_own_current(trials=10, seed=779):
     rng = np.random.default_rng(seed)
     cases = {   # name: (expected hazard, seconds to watch, params, duration, sample rate)
         "load:short_circuit": ("short_circuit", 1, {}, None, 10_000), "load:arc": ("arc_fault", 1, {}, None, 10_000),
+        "load:limited_short": ("short_circuit", 4, {}, None, 10_000),          # inverter/UPS: ~1.5x rated, 0 V
+        "3-phase unbalance": ("phase_imbalance", 4, {"drop": 0.12, "phase": 2}, None, 4000),
+        "3-phase neutral": ("electrical_overload", 300, {"amps": 50.0}, None, 2000),
         "load:leakage": ("earth_leakage", 1, {}, None, 10_000),
         "load:overload": ("electrical_overload", 150, {"factor": 2.0}, None, 2000),
         "load:inrush": (None, 2, {}, None, 10_000), "long motor start": (None, 9, {"peak_x_rated": 6.0}, 6.0, 2000)}
@@ -523,12 +764,17 @@ def evaluate_own_current(trials=10, seed=779):
     for name, (expected, steps, params, dur, fs) in cases.items():
         ok = []
         for _ in range(trials):
-            sim = SimPanel("z", "panel", {"voltage_waveform": "v", "current_waveform": "i", "residual_current": "r"},
+            three = name.startswith("3-phase")
+            roles = {f"{t}:{ph}": f"{t[0]}-{ph}" for t in WAVES for ph in ("L1", "L2", "L3")} if three else \
+                {"voltage_waveform": "voltage_waveform", "current_waveform": "current_waveform"}
+            sim = SimPanel("z", "panel", roles | {"residual_current": "residual_current"},
                            np.random.default_rng(rng.integers(2 ** 32)), fs=fs)
-            g = ElectroGuard(PANEL)
+            g = ElectroGuard(PANEL3 if three else PANEL)
             for t in range(2):
                 [g.ingest(r) for r in sim.step(t)]
-            sim.apply("load:inrush" if name == "long motor start" else name, params, dur)
+            label = {"long motor start": "load:inrush", "3-phase unbalance": "pq:unbalance",
+                     "3-phase neutral": "load:neutral"}.get(name, name)
+            sim.apply(label, params, dur)
             flags = {risk.hazard for t in range(2, steps + 3) for r in sim.step(t) for risk in g.ingest(r) if risk.score >= 0.5}
             ok.append(not flags if expected is None else expected in flags)
         out[name] = {"n": trials, "expected": expected or "nothing raised", "rate": float(np.mean(ok))}
@@ -537,12 +783,21 @@ def evaluate_own_current(trials=10, seed=779):
 
 def run_live():
     g = ElectroGuard()
+    g.pq_log = "logs/pq-daily.jsonl"
     mqtt = client("electroguard")
 
+    from enershield.messages import SensorHealth
+    from enershield.trust import HealthBook
+    book = HealthBook()                                  # the trust service's verdicts on this Guard's sensors
+
     def on_message(c, u, m):
+        if m.topic.startswith("health/"):
+            book.update(loads(SensorHealth, m.payload))
+            return
         for risk in g.ingest(loads(Reading, m.payload)):
-            c.publish(risk.topic, dumps(risk))
+            c.publish(risk.topic, dumps(book.apply(risk)))
     mqtt.on_message = on_message
+    mqtt.subscribe("health/#")
     for zone, asset in g.panels:
         mqtt.subscribe(f"plant/{zone}/{asset}/#")
     print("electroguard running", flush=True)

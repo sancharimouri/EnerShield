@@ -26,6 +26,8 @@ class Reading:
     value: float | None = None         # scalar sensors
     fs: float | None = None            # waveform sensors: samples per second ...
     values: list[float] | None = None  # ... and the samples; values[0] was taken at ts
+    quality: str = "good"              # good / bad: the device itself says the value is wrong (e.g. NE43 loop current)
+    diag: dict | None = None           # the part's own diagnostics: self_test, loop_ma, reset_reason
 
     @property
     def topic(self):
@@ -44,6 +46,7 @@ class Risk:
     ts: float
     ttl_s: float = 30                  # after this, silence means "no data"
     evidence: dict[str, float] = field(default_factory=dict)   # the numbers behind the score
+    minutes_to_critical: float | None = None   # the score trend's projection to the alarm line, if rising
 
     @property
     def topic(self):
@@ -64,10 +67,33 @@ class Alert:
     causes: list[dict] = field(default_factory=list)   # the Risks behind the level, strongest first
     escalation: dict | None = None     # {"rule", "because", "also"}: a cross-hazard rule made it critical
     no_data_from: list[str] = field(default_factory=list)   # "guard/asset/sensor" that went silent
+    acknowledged: dict | None = None   # {"by", "ts"}: an operator saw this alarm (lost when it gets worse)
+    shelved: list[dict] = field(default_factory=list)   # {"asset", "hazard", "level", "by", "reason", "until"}
 
     @property
     def topic(self):
         return f"alert/{self.zone}"
+
+
+@dataclass
+class SensorHealth:
+    """Is the SENSOR trustworthy? From the trust service, retained on health/{zone}/{asset}/{sensor}, sent with an
+    MQTT expiry of 300 s and refreshed every 60 s while not ok, so a stopped trust service leaves nothing behind."""
+    zone: str
+    asset: str
+    sensor: str
+    status: str                        # ok / suspect / failed
+    reasons: list[str]
+    integrity: float                   # 1 = fully trusted, 0.1 = failed
+    since: float
+    ts: float
+
+    @property
+    def topic(self):
+        return f"health/{self.zone}/{self.asset}/{self.sensor}"
+
+
+HEALTH_EXPIRY_S = 300
 
 
 def dumps(msg) -> str:
@@ -82,10 +108,13 @@ def plant(path=Path(__file__).with_name("plant.json")) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def client(name: str):
-    """A connected MQTT client that runs its network loop in the background."""
+def client(name: str, will=None):
+    """A connected MQTT client that runs its network loop in the background. `will` = (topic, payload): what the
+    broker publishes (retained) if this client dies."""
     import paho.mqtt.client as mqtt
-    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=name)
+    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=name, protocol=mqtt.MQTTv5)   # v5: expiring verdicts
+    if will:
+        c.will_set(*will, qos=1, retain=True)
     c.connect(*BROKER)
     c.loop_start()
     return c

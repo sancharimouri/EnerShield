@@ -11,6 +11,14 @@
 - Escalation rules across hazards (named, always Critical): flammable gas near an ignition source (here or next
   door), a person in the danger zone of a failing machine, a person in toxic or oxygen-poor air, and any reading
   past a legal or standard hard limit.
+- Operators (ISA-18.2), on cmd/fusion/{ack,shelve,retire}/{account}, answered on cmd/fusion/result/{account}:
+  acknowledge the zone's current alarm (by alert_id): it stays on that alarm while it lasts at the same or a lower
+  level, and is lost when it gets worse. Shelve an advisory or warning view of one machine + hazard for at most 8 h
+  with a reason: it leaves the zone level but stays listed; it comes back on expiry, when it gets worse, or when it
+  leads a critical rule. Critical is never shelvable. Take a sensor out of service once it has been silent for 10
+  min: never one last critical or behind a critical rule, its alarm acknowledged first, never by the open-demo
+  account; logged to logs/retired.jsonl first, enrolled again the moment it reports. Shelves survive a restart
+  (logs/shelves.json).
 
     python -m enershield.fusion run [--speed 2]    alert/{zone} (retained) + logs/incidents.jsonl
     python -m enershield.fusion evaluate           -> results/fusion.json
@@ -35,7 +43,8 @@ IGNITION = {"arc_fault", "short_circuit", "electrical_overload", "overheating", 
 FUEL = {"flammable_gas", "oxygen_enrichment"}
 TOXIC_AIR = {"toxic_gas", "oxygen_deficiency"}
 MACHINE = {"bearing_fault", "abnormal_vibration", "overheating"}
-DOWN = ("fallen", "man_down", "fall_latched")       # VisionGuard: someone is on the floor, seen or not
+DOWN = ("fallen", "man_down", "fall_latched")
+MAX_SHELF_S, RETIRE_SILENT_S = 8 * 3600, 600       # VisionGuard: someone is on the floor, seen or not
 
 
 def likelihood(score, confidence):
@@ -115,20 +124,151 @@ class Zone:
         self.alert = None
         self.pending = self.cleared = self.latched = None
         self.raises, self.held = [], set()
+        self.shelved, self.ack, self.dirty = {}, None, False   # (asset, hazard) -> shelf; (id, level, what, who)
 
 
 class Fusion:
-    def __init__(self, layout=None, clock=time.monotonic, speed=1.0):
+    def __init__(self, layout=None, clock=time.monotonic, speed=1.0, wall=time.time, log_dir=None, demo_accounts=()):
         layout = layout or plant()
+        self.wall, self.log_dir, self.demo = wall, Path(log_dir) if log_dir else None, set(demo_accounts)
         self.clock = lambda: clock() * speed          # event-time seconds (only differences matter)
         self.zones = {z["id"]: Zone(z["severity"]) for z in layout["zones"]}
         self.adjacent = {z["id"]: z.get("adjacent", []) for z in layout["zones"]}
         self.severity = {z["id"]: z["severity"] for z in layout["zones"]}
-        self.watches = {c["id"]: {a["id"]} for z in layout["zones"] for c in z.get("cameras", []) for a in z["assets"]
-                        if any(s["id"] == c.get("armed_by") for s in a["sensors"])}   # camera -> the machine it guards
+        self.watches = {c["id"]: {a["id"], *c.get("also_watches", [])} for z in layout["zones"]
+                        for c in z.get("cameras", []) for a in z["assets"]
+                        if any(s["id"] == c.get("armed_by") for s in a["sensors"])}   # camera -> the machine(s) it guards
         self.nodes, self.n = {}, 0                    # (guard, asset) -> (newest ts, clock when it came)
         for zid in self.zones:
             self.zones[zid].alert = self.unknown(zid, "Not monitored yet: no Guard has reported here.", new_id=True)
+        self.load_shelves()
+
+    # ---------------- operators
+    def view_level(self, z, v):
+        L = likelihood(v.score, v.confidence)
+        return "normal" if L == 1 else level_for(L * z.severity)
+
+    def on_ack(self, zone, alert_id, by):
+        """Acknowledge the zone's current alarm. Returns why it was refused, or None."""
+        z = self.zones.get(zone)
+        if z is None:
+            return f"unknown zone {zone}"
+        a = z.alert
+        if a.level not in ALARMS:
+            return "nothing to acknowledge: the zone has no active alarm"
+        if a.alert_id != alert_id:
+            return "that alarm is no longer current (it was replaced or cleared); look again"
+        if a.acknowledged:
+            return f"already acknowledged by {a.acknowledged['by']}"
+        z.ack = (a.alert_id, a.level, what(a), {"by": by, "ts": self.wall()})
+        z.alert, z.dirty = self.with_ack(z, Alert(**asdict(a))), True
+        return None
+
+    @staticmethod
+    def with_ack(z, a):
+        """An acknowledgement stays on its alarm while it is no worse and about the same thing."""
+        if z.ack is not None:
+            aid, level, about, who = z.ack
+            if a.alert_id == aid and a.level in ALARMS and RANK[a.level] <= RANK[level] and what(a) == about:
+                a.acknowledged = who
+                return a
+            z.ack = None
+        a.acknowledged = None
+        return a
+
+    def on_shelve(self, zone, asset, hazard, by, reason="", minutes=60, action="shelve"):
+        """Shelve (or unshelve) one machine + hazard. Returns why it was refused, or None."""
+        z, key = self.zones.get(zone), (asset, hazard)
+        if z is None:
+            return f"unknown zone {zone}"
+        if action == "unshelve":
+            if key not in z.shelved:
+                return f"{asset} {hazard} is not shelved"
+            self.unshelve(z, key)
+        else:
+            if not str(reason).strip() or not 0 < minutes <= MAX_SHELF_S / 60:
+                return "a reason and 1-480 minutes are needed"
+            levels = [self.view_level(z, v) for v in z.views.values() if self.fresh(v) and (v.asset, v.hazard) == key]
+            if not any(lv != "normal" for lv in levels):
+                return f"no active {hazard} alarm with live data on {asset} to shelve (a silent source's can't be)"
+            level = max(levels, key=RANK.get)
+            if level == "critical" or z.alert.level == "critical" and (z.alert.asset, z.alert.hazard) == key:
+                return "critical alarms are never shelved"
+            hits = self.escalate(zone) if z.alert.escalation else None
+            if hits and any(v.zone == zone and v.asset == asset for v in hits[0][2]):
+                return f"{asset} is behind a critical rule ({hits[0][0]}): never shelved"
+            z.shelved[key] = {"asset": asset, "hazard": hazard, "level": level, "by": by, "reason": reason,
+                              "until": self.wall() + minutes * 60}
+            if z.latched == key:                     # the operator owns it now: it clears with the normal delay
+                z.latched = None
+        z.dirty = True
+        self.save_shelves()
+        return None
+
+    def on_retire(self, zone, guard, asset, sensor, by, reason=""):
+        """Take a dead or removed sensor out of service so a warning-or-lower alarm it holds can clear."""
+        z, key = self.zones.get(zone), (guard, asset, sensor)
+        if by in self.demo:
+            return "the open demo account can't take sensors out of service"
+        if z is None or key not in z.views:
+            return f"{'/'.join(key)} is not a data source in {zone}"
+        v = z.views[key]
+        ts, at = self.nodes[(guard, asset)]
+        silent = ts + self.clock() - at - v.ts                      # by its own clock: a restart can't shortcut it
+        if silent < RETIRE_SILENT_S:
+            return f"{'/'.join(key)} reported {silent:.0f} s ago: only a sensor silent for 10 min can be taken out of service"
+        if self.view_level(z, v) == "critical" or any((zone, *key) in zz.held for zz in self.zones.values()
+                                                      if zz.alert.escalation):
+            return (f"{'/'.join(key)} was last critical or is behind a critical rule: the hazard may have destroyed it; "
+                    "check the place in person")
+        a = z.alert
+        if a.level in ("advisory", "warning") and a.asset == asset and not a.acknowledged:
+            return "acknowledge the alarm this sensor holds first"
+        if self.log_dir is None:
+            return "no log to record it in: nothing changed"
+        try:                                         # logged FIRST: no record, no change
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+            with open(self.log_dir / "retired.jsonl", "a") as f:
+                f.write(json.dumps({"ts": self.wall(), "zone": zone, "source": "/".join(key), "by": by, "reason": reason}) + "\n")
+        except OSError as e:
+            return f"could not log the change ({e.__class__.__name__}): nothing changed"
+        del z.views[key]
+        z.shelved.pop((asset, v.hazard), None)       # a returning sensor must not come back silenced
+        z.dirty = True
+        self.save_shelves()
+        return None
+
+    @staticmethod
+    def unshelve(z, key):
+        """The zone 'cleared' while shelved is no evidence the alarm ended: it must come back at once."""
+        z.shelved.pop(key, None)
+        if z.cleared is not None and (z.cleared[2], z.cleared[3]) == key:
+            z.cleared = None
+
+    def update_shelves(self, z, fresh):
+        for key, sh in list(z.shelved.items()):
+            worse = any((v.asset, v.hazard) == key and RANK[self.view_level(z, v)] > RANK[sh["level"]] for v in fresh)
+            if worse or self.wall() >= sh["until"]:
+                self.unshelve(z, key)
+                z.dirty = True
+                self.save_shelves()
+
+    def load_shelves(self):
+        try:
+            path = self.log_dir / "shelves.json" if self.log_dir else None
+            for zid, items in (json.loads(path.read_text()) if path and path.exists() else {}).items():
+                for sh in items:
+                    if zid in self.zones and self.wall() < sh["until"] <= self.wall() + MAX_SHELF_S:
+                        self.zones[zid].shelved[(sh["asset"], sh["hazard"])] = sh
+        except (OSError, ValueError, KeyError, TypeError):    # a damaged file loses the shelves: the safe side
+            pass
+
+    def save_shelves(self):
+        if self.log_dir:
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.log_dir / "shelves.tmp"
+            tmp.write_text(json.dumps({zid: list(z.shelved.values()) for zid, z in self.zones.items() if z.shelved}))
+            tmp.replace(self.log_dir / "shelves.json")
 
     def on_risk(self, r: Risk):
         z = self.zones.get(r.zone)
@@ -161,11 +301,17 @@ class Fusion:
         z = self.zones[zone]
         cand, ca, stale = self.assess(zone)
         out = self.decide(zone, cand, ca, stale)
-        if out is None and stale != z.alert.no_data_from:       # who went silent (or came back) is always news
-            base = z.alert.message.split(" No data from:")[0] if z.alert.level != "unknown" else ""
-            z.alert = Alert(**asdict(z.alert) | {"no_data_from": stale, "message": (base + no_data(stale)).strip()
+        shelved = sorted(z.shelved.values(), key=lambda s: (s["asset"], s["hazard"]))
+        if out is None and (stale != z.alert.no_data_from or shelved != z.alert.shelved):
+            # who went silent (or came back), and what is shelved, is always news
+            base = strip_notes(z.alert.message) if z.alert.level != "unknown" else ""
+            z.alert = Alert(**asdict(z.alert) | {"no_data_from": stale, "shelved": shelved,
+                                                 "message": (base + shelf_note(shelved) + no_data(stale)).strip()
                                                  or "Not monitored."})
             out = z.alert
+        if out is None and z.dirty:                  # an operator changed it: publish at once
+            out = z.alert
+        z.dirty = False
         return out
 
     def assess(self, zone):
@@ -180,9 +326,16 @@ class Fusion:
                 and likelihood(z.views[tuple(k.split("/"))].score, z.views[tuple(k.split("/"))].confidence) > 1]
         pool = fresh + held
         hits = self.escalate(zone)
-        best = max(pool, key=lambda v: (likelihood(v.score, v.confidence), v.score), default=None)
+        self.update_shelves(z, fresh)
+        for v in (hits[0][2] if hits else []):       # a view behind a critical rule is never shelved
+            if v.zone == zone and (v.asset, v.hazard) in z.shelved:
+                self.unshelve(z, (v.asset, v.hazard))
+                self.save_shelves()
+        shelved = sorted(z.shelved.values(), key=lambda s: (s["asset"], s["hazard"]))
+        active = [v for v in pool if (v.asset, v.hazard) not in z.shelved]   # shelved views count as likelihood 1
+        best = max(active, key=lambda v: (likelihood(v.score, v.confidence), v.score), default=None)
         L = likelihood(best.score, best.confidence) if best else 1
-        if best is None or (L == 1 and stale):
+        if not pool or (L == 1 and stale):
             # the alarm's cause cleared on fresh data while an unrelated source is silent: it ends into Unknown
             cleared = alarming and not held and not hits
             return "unknown", self.unknown(zone, no_data(stale).strip(), stale=stale) if cleared else None, stale
@@ -194,14 +347,17 @@ class Fusion:
             rule, because, related = hits[0]
             because += "".join(f" Also: {b}" for _, b, _ in hits[1:])
             return "critical", Alert(zone, "critical", time.time(), "", "updated", risk, related[0].hazard,
-                                     related[0].asset, f"CRITICAL: {because} (zone's own risk {risk}/25)" + no_data(stale),
+                                     related[0].asset, f"CRITICAL: {because} (zone's own risk {risk}/25)"
+                                     + shelf_note(shelved) + no_data(stale),
                                      causes, {"rule": rule, "because": because, "also": [h[0] for h in hits[1:]]},
                                      stale), stale
         msg = (f"{level.upper()}: {name(best.hazard)} on {best.asset} (score {best.score:.2f}, confidence "
                f"{best.confidence:.1f}, risk {risk}/25)") if level != "normal" else \
-            "Normal: all monitored equipment within healthy limits."
+            ("Normal apart from shelved alarms, which are still active." if shelved else
+             "Normal: all monitored equipment within healthy limits.")
         if level != "normal" and z.latched == (best.asset, best.hazard):
             msg += LATCH_NOTE
+        msg += shelf_note(shelved)
         return level, Alert(zone, level, time.time(), "", "updated", risk, best.hazard if level != "normal" else None,
                             best.asset if level != "normal" else None, msg + no_data(stale), causes, None, stale), stale
 
@@ -284,8 +440,25 @@ class Fusion:
 
     def set(self, zone, alert, **changes):
         z = self.zones[zone]
-        z.alert = Alert(**asdict(alert) | changes)
+        shelved = sorted(z.shelved.values(), key=lambda s: (s["asset"], s["hazard"]))
+        z.alert = self.with_ack(z, Alert(**asdict(alert) | changes | {"shelved": shelved}))
         return z.alert
+
+
+def what(a):
+    """What an acknowledgement is about: the machine, the hazard and the rule the operator saw."""
+    return a.asset, a.hazard, a.escalation and a.escalation["rule"]
+
+
+def shelf_note(shelved):
+    return (" Shelved: " + ", ".join(f"{s['asset']} {name(s['hazard'])} (by {s['by']})" for s in shelved) + ".") \
+        if shelved else ""
+
+
+def strip_notes(msg):
+    for marker in (" Shelved:", " No data from:"):
+        msg = msg.split(marker)[0]
+    return msg
 
 
 def no_data(stale):
@@ -338,20 +511,69 @@ def evaluate_ims():
     return out
 
 
+def evaluate_sensor_faults():
+    """Healthy CWRU with each sensor fault, through MachineGuard then fusion. Separable faults (stuck, bias, drift,
+    dense spikes, dropout) must raise 0 alerts; sparse spikes, gain and noise can't be told apart with one sensor."""
+    import numpy as np
+
+    from enershield.machineguard import HEALTHY, MachineGuard, back_to_back, fit_motor
+    from enershield.sim import load_cwru, split
+    key, fit = ("assembly-line", "motor-1"), fit_motor()
+    base = [w for k in HEALTHY for w in back_to_back(split(load_cwru(k))[1])] * 3
+    rng = np.random.default_rng(0)
+    faults = {"stuck": lambda x, t: np.full(len(x), x[0]), "bias": lambda x, t: x + 0.5,
+              "spike_dense": lambda x, t: x + (rng.random(len(x)) < 0.002) * rng.choice([-1.0, 1.0], len(x)) * 4.0,
+              "spike_sparse": lambda x, t: x + (rng.random(len(x)) < 0.0003) * rng.choice([-1.0, 1.0], len(x)) * 1.5,
+              "gain": lambda x, t: x * 1.5, "noise": lambda x, t: x + rng.normal(0, 0.05, len(x)),
+              "drift": lambda x, t: x + 0.01 * (t + np.arange(len(x)) / 12000), "dropout": None}
+    out = {}
+    for name_, fault in faults.items():
+        g = MachineGuard(baselines={key: fit})
+        if fault is None:                            # 30 % of the windows never arrive
+            ev = [g.window(*key, "vib-1", w, 1000.0 + i) for i, w in enumerate(base) if rng.random() >= 0.3]
+        else:
+            ev = [g.window(*key, "vib-1", fault(w, float(i)), 1000.0 + i) for i, w in enumerate(base)]
+        out[name_] = {"alert_raises": replay(ev)["raises"]}
+    return out
+
+
 def evaluate():
-    return {"ims_alarm_hygiene": evaluate_ims()}
+    return {"ims_alarm_hygiene": evaluate_ims(), "sensor_faults_on_healthy_cwru": evaluate_sensor_faults()}
 
 
-def run_live(speed=1.0, log=Path("logs/incidents.jsonl")):
-    f = Fusion(speed=speed)
-    mqtt = client("fusion")
-    mqtt.on_message = lambda c, u, m: f.on_risk(loads(Risk, m.payload))
+def run_live(speed=1.0, log=Path("logs/incidents.jsonl"), demo=()):
+    f = Fusion(speed=speed, log_dir=log.parent, demo_accounts=demo)
+    mqtt = client("fusion", will=("status/fusion", "offline"))
+    mqtt.publish("status/fusion", "online", qos=1, retain=True)
+    lock = __import__("threading").Lock()             # commands arrive on paho's thread, ticks on this one
+
+    def on_message(c, u, m):
+        with lock:
+            if not m.topic.startswith("cmd/"):
+                return f.on_risk(loads(Risk, m.payload))
+            # ponytail: the account is the topic's last part, unauthenticated; broker logins + ACLs sign it
+            _, _, action, by = m.topic.split("/")
+            try:
+                cmd = json.loads(m.payload)
+                why = (f.on_ack(cmd["zone"], cmd["alert_id"], by) if action == "ack" else
+                       f.on_shelve(cmd["zone"], cmd["asset"], cmd["hazard"], by, cmd.get("reason", ""),
+                                   float(cmd.get("minutes", 60)), cmd.get("action", "shelve")) if action == "shelve" else
+                       f.on_retire(cmd["zone"], cmd["guard"], cmd["asset"], cmd["sensor"], by, cmd.get("reason", ""))
+                       if action == "retire" else f"unknown command {action}")
+            except (ValueError, KeyError, TypeError) as e:
+                why = f"bad command: {e}"
+            c.publish(f"cmd/fusion/result/{by}", json.dumps({"action": action, "ok": why is None, "why": why}))
+    mqtt.on_message = on_message
     mqtt.subscribe("risk/#")
+    for action in ("ack", "shelve", "retire"):
+        mqtt.subscribe(f"cmd/fusion/{action}/+")
     log.parent.mkdir(exist_ok=True)
     print("fusion running", flush=True)
     while True:
         time.sleep(1)
-        for a in f.tick():
+        with lock:
+            alerts = f.tick()
+        for a in alerts:
             mqtt.publish(a.topic, dumps(a), qos=1, retain=True)
             with log.open("a") as fh:
                 fh.write(dumps(a) + "\n")
@@ -364,4 +586,5 @@ if __name__ == "__main__":
         Path("results/fusion.json").write_text(json.dumps(res, indent=2))
         print(json.dumps(res, indent=2))
     else:
-        run_live(float(sys.argv[sys.argv.index("--speed") + 1]) if "--speed" in sys.argv else 1.0)
+        arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d   # noqa: E731
+        run_live(float(arg("--speed", 1.0)), demo=[arg("--demo-account", None)] if "--demo-account" in sys.argv else ())

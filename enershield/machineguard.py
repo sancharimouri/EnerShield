@@ -10,6 +10,10 @@ How it decides, per vibration sensor, once a second:
 4. Naming: impacts from a bearing defect ring the machine's resonance at the defect's own rate, which shows as a line
    in the envelope spectrum (inner race BPFI, outer race BPFO, ball 2xBSF, cage FTF). Named only if that line stands
    20x above the noise and 10x above the healthy machine; otherwise it stays "abnormal_vibration".
+5. Forecast: one point a minute (the median raw score) over the last 6 h. While not alarming, a robust slope
+   (Theil-Sen) projected to the 0.5 line gives minutes_to_critical, only with >= 1 h of history (>= 7 points, no
+   outage over 30 min), >= 2/3 of pairwise slopes rising and <= 48 h to go. Bearing wear is slow: a forecast
+   needs an hour of trend and never appears in a short demo. The limits were fixed before measuring on IMS.
 Winding temperature: 0.5 at 130 degC (class B rise), 1.0 at 155 degC (class F hot spot).
 
     python -m enershield.machineguard fit        learn motor-1's healthy baseline (CWRU training segments)
@@ -29,6 +33,7 @@ from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt, welch
 from scipy.stats import kurtosis, skew
 
 from enershield.messages import Reading, Risk, client, dumps, loads, plant
+from enershield.processguard import theil_sen
 
 FS = 12000                                       # analysis rate: covers the 2-5 kHz resonance band
 BANDS, ENV_BANDS = np.geomspace(10, 5500, 17), np.geomspace(5, 500, 9)
@@ -222,23 +227,47 @@ class MachineGuard:
         self.assets = {(z["id"], a["id"]): a for z in layout["zones"] for a in z["assets"]}
         self.baselines = baselines if baselines is not None else {
             k: Baseline.load(MODELS / f"{k[1]}.npz") for k in self.assets if (MODELS / f"{k[1]}.npz").exists()}
-        self.state = {}
+        self.state, self.run, self.last_running = {}, {}, {}
+        from enershield.instrument import DeviceScreen
+        self.screen = DeviceScreen(layout)
 
     def ingest(self, r: Reading):
         a = self.assets.get((r.zone, r.asset))
-        if a is None:
+        if a is None or (r := self.screen.screen(r)) is None or r.quality == "bad":    # the device says: no data
             return None
         if r.type == "temperature" and a["kind"] == "motor":
+            if r.value is None or not -40 <= r.value <= 250:      # an open or shorted RTD, not a winding: no data
+                return None
             return Risk("machineguard", r.zone, r.asset, r.sensor, "overheating",
                         round(ramp(r.value, TEMP_ALARM_C, TEMP_FULL_C), 4), 0.9, r.ts, evidence={"winding_c": r.value})
+        if r.type == "run_state" and r.value is not None:
+            self.run[(r.zone, r.asset)] = (r.ts, r.value)
+            return None
         if r.type != "vibration" or (r.zone, r.asset) not in self.baselines:
             return None
-        return self.window(r.zone, r.asset, r.sensor, to_12k(np.asarray(r.values, float), r.fs), r.ts)
+        key, raw, run = (r.zone, r.asset, r.sensor), np.asarray(r.values, float), self.run.get((r.zone, r.asset))
+        stopped = run is not None and 0 <= r.ts - run[0] <= RUN_FRESH_S and run[1] < 0.5
+        # "stopped" but vibrating like the running machine: a stuck PLC bit or contactor. Never let it silence the machine
+        run_suspect = stopped and float(np.std(raw)) >= 0.5 * self.baselines[(r.zone, r.asset)].ref[2]
+        if stopped and not run_suspect:
+            # a stopped machine's vibration is noise, not its condition: the last RUNNING verdict stands (a stop
+            # doesn't fix a bearing); nothing known yet = say nothing (No data), never a confident "healthy"
+            last = self.last_running.get(key)
+            return None if last is None else Risk(**{**last.__dict__, "ts": r.ts, "minutes_to_critical": None,
+                                                     "evidence": last.evidence | {"machine_stopped": 1.0}})
+        risk = self.window(r.zone, r.asset, r.sensor, to_12k(raw, r.fs), r.ts)
+        self.last_running[key] = risk
+        if run_suspect:
+            risk.evidence["run_state_suspect"] = 1.0
+        if r.quality == "suspect":                       # a failed self-test: judged, never hidden, but doubted
+            risk.confidence, risk.evidence["sensor_suspect:self_test"] = min(risk.confidence, 0.5), 1.0
+        return risk
 
     def window(self, zone, asset, sensor, x, ts):
         b, a = self.baselines[(zone, asset)], self.assets[(zone, asset)]
         st = self.state.setdefault((zone, asset, sensor), {"ewma": 0.0, "recent": deque(maxlen=5), "suspect": 0,
-                                                            "last": ("abnormal_vibration", {})})
+                                                            "last": ("abnormal_vibration", {}), "minute": None,
+                                                            "mscores": [], "trend": deque(), "fc": None, "fc_ts": None})
         issues = sensor_issues(x, dict(zip(("mean", "std", "rms"), b.ref)))
         if "spikes" in issues and st["ewma"] >= 0.5 and sum(st["recent"]) >= 3:
             issues.remove("spikes")              # already alarming on clean windows: these outliers are impacts
@@ -252,6 +281,8 @@ class MachineGuard:
             s = b.score(f[None])
             st["ewma"] = 0.3 * s + 0.7 * st["ewma"]
             st["recent"].append(s > 0.5)
+            if not issues:                       # a suspect window never bends the trend
+                add_score(st, ts, float(s))
             hazard, evidence = diagnose(x, a.get("rpm"), a.get("bearing"), getattr(b, "lines", None))
             st["last"] = (hazard, dict(evidence))
             z = (f - b.mean) / b.scale
@@ -261,8 +292,57 @@ class MachineGuard:
         suspect = st["suspect"] > 0
         st["suspect"] = max(0, st["suspect"] - 1)
         evidence |= {f"sensor_suspect:{i}": 1.0 for i in issues}
+        blocked = bool(BLOCKING & set(issues))
         return Risk("machineguard", zone, asset, sensor, hazard, round(st["ewma"] if alarm else min(st["ewma"], 0.49), 4),
-                    0.3 if suspect else 0.9, ts, ttl_s=10, evidence=evidence)
+                    0.3 if suspect else 0.9, ts, ttl_s=10, evidence=evidence,
+                    minutes_to_critical=None if alarm or blocked or suspect else current_forecast(st, ts))
+
+
+RUN_FRESH_S = 10                                 # a run contact older than this is not trusted (unknown = running)
+FORECAST_SPAN_S, FORECAST_MIN_SPAN_S, FORECAST_MAX_GAP_S = 6 * 3600, 3600, 30 * 60
+FORECAST_HORIZON_MIN, FORECAST_MIN_RISING, FORECAST_MIN_POINTS = 48 * 60, 2 / 3, 7
+
+
+def forecast_minutes(points, line=0.5):
+    """Minutes until the trend of [(ts_s, score)] reaches `line`, or None (see the module doc)."""
+    if len(points) < FORECAST_MIN_POINTS or points[-1][0] - points[0][0] < FORECAST_MIN_SPAN_S:
+        return None
+    t = np.array([p[0] for p in points], float) / 60
+    y = np.array([p[1] for p in points], float)
+    i, j = np.triu_indices(len(t), 1)
+    if np.mean(y[j] > y[i]) < FORECAST_MIN_RISING:
+        return None
+    slope = theil_sen(t, y)                              # score per minute
+    now = float(np.median(y - slope * (t - t[-1])))      # the trend line's value now, not the last noisy point
+    if slope <= 0 or now >= line:
+        return None
+    minutes = (line - now) / slope
+    return round(minutes, 1) if minutes <= FORECAST_HORIZON_MIN else None
+
+
+def add_score(st, ts, s):
+    """One (minute, median score) point a minute; a forecast is redrawn each new minute."""
+    m = int(ts // 60)
+    if st["minute"] is not None and m < st["minute"]:   # the clock stepped back: the history is out of order
+        st["trend"].clear()
+        st["mscores"], st["fc"] = [], None
+    elif st["minute"] is not None and m != st["minute"] and st["mscores"]:
+        point = (st["minute"] * 60, float(np.median(st["mscores"])))
+        if st["trend"] and point[0] - st["trend"][-1][0] > FORECAST_MAX_GAP_S:
+            st["trend"].clear()                          # an outage: never draw a trend across it
+        st["trend"].append(point)
+        while st["trend"][-1][0] - st["trend"][0][0] > FORECAST_SPAN_S:
+            st["trend"].popleft()
+        st["mscores"], st["fc"], st["fc_ts"] = [], forecast_minutes(list(st["trend"])), ts
+    st["minute"] = m
+    st["mscores"].append(s)
+
+
+def current_forecast(st, ts):
+    """The forecast counted down to `ts`; None once its history is over 30 min old."""
+    if st["fc"] is None or not 0 <= ts - st["fc_ts"] <= FORECAST_MAX_GAP_S:
+        return None
+    return round(max(0.0, st["fc"] - (ts - st["fc_ts"]) / 60), 1)
 
 
 def fit_windows(x, hop_s=0.5):
@@ -366,6 +446,32 @@ def ims_events(run):
     return ev, hours, float((ts[-1] - ts[0]) / np.timedelta64(1, "h"))
 
 
+def forecast_quality(ev):
+    """Each minutes_to_critical against the time until the NEXT alarm: within 2x = it came between half and twice
+    the forecast; early = later than 2x (warned too soon); late = sooner than half (the dangerous side)."""
+    q = {"events": len(ev), "forecasts": 0, "within_2x": 0, "early": 0, "late": 0, "no_alarm_after": 0}
+    ratios, first, nxt = [], None, None
+    alarm_at = []
+    for e in reversed(ev):
+        nxt = e.ts if e.score >= 0.5 else nxt
+        alarm_at.append(nxt)
+    for e, a in zip(ev, reversed(alarm_at)):
+        if e.minutes_to_critical is None or e.score >= 0.5:
+            continue
+        q["forecasts"] += 1
+        if a is None:
+            q["no_alarm_after"] += 1
+            continue
+        actual = (a - e.ts) / 60
+        first = actual if first is None else first
+        r = e.minutes_to_critical / actual if actual > 0 else float("inf")
+        ratios.append(r)
+        q["early" if r < 0.5 else "late" if r > 2 else "within_2x"] += 1
+    q["median_forecast_over_actual"] = round(float(np.median(ratios)), 2) if ratios else None
+    q["first_forecast_hours_before_alarm"] = None if first is None else round(first / 60, 1)
+    return q
+
+
 def evaluate_ims(run):
     ev, hours, life = ims_events(run)
     on = [e.score >= 0.5 for e in ev]
@@ -374,17 +480,26 @@ def evaluate_ims(run):
     return {"failure": IMS_RUNS[run][2], "life_hours": round(life, 1),
             "sustained_alarm_hours_before_failure": None if onset is None else round(hours(onset), 1),
             "first_alarm_hours_before_failure": None if not any(on) else round(hours(on.index(True)), 1),
-            "first_named_bearing_fault_hours_before_failure": None if named is None else round(hours(named), 1)}
+            "first_named_bearing_fault_hours_before_failure": None if named is None else round(hours(named), 1),
+            "forecast": forecast_quality(ev)}
 
 
 def run_live():
     g = MachineGuard()
     mqtt = client("machineguard")
 
+    from enershield.messages import SensorHealth
+    from enershield.trust import HealthBook
+    book = HealthBook()                                  # the trust service's verdicts on this Guard's sensors
+
     def on_message(c, u, m):
+        if m.topic.startswith("health/"):
+            book.update(loads(SensorHealth, m.payload))
+            return
         if (risk := g.ingest(loads(Reading, m.payload))) is not None:
-            c.publish(risk.topic, dumps(risk))
+            c.publish(risk.topic, dumps(book.apply(risk)))
     mqtt.on_message = on_message
+    mqtt.subscribe("health/#")
     for (zone, asset), a in g.assets.items():
         if a["kind"] == "motor":
             mqtt.subscribe(f"plant/{zone}/{asset}/#")
