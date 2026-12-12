@@ -134,7 +134,10 @@ class Vibration(Device):
 
     def __init__(self, zone, asset, sensors, rng, signals=None, xfade_s=0.05):
         super().__init__(zone, asset, sensors, rng)
-        self.signals = signals or {k: split(load_cwru(k))[1] for k in CWRU_FILES}
+        # healthy = the held-out pieces of the 1-3 HP recordings in a row (9 s): the 0 HP one holds only 1.5 s, and
+        # looped that short it scored 0.5-0.6 (a false alarm on the floor map); 1-3 HP looped stay below 0.5
+        self.signals = signals or {k: split(load_cwru(k))[1] for k in CWRU_FILES} | {
+            "normal": np.concatenate([split(load_cwru(k))[1] for k in ("normal_1hp", "normal_2hp", "normal_3hp")])}
         self.k = round(xfade_s * CWRU_FS)
         w = np.linspace(0, 1, self.k)
         self.w, self.fade_in, self.fade_out = w, np.sin(w * np.pi / 2), np.cos(w * np.pi / 2)
@@ -493,7 +496,7 @@ TOUR_S = 540
 def run(speed=1.0, tour=False, seed=42):
     devices = build(seed)
     inbox = queue.Queue()
-    mqtt = client("sim")
+    mqtt = client("sim", status=True)
     mqtt.on_message = lambda c, u, m: inbox.put(json.loads(m.payload))
     mqtt.subscribe("sim/cmd", qos=1)
     t0, start = time.monotonic(), time.time()

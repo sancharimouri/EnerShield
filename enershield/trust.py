@@ -437,7 +437,7 @@ class HealthBook:
 
 def run_live(warmup_s=1800):
     t = Trust(warmup_s=warmup_s)
-    mqtt = client("trust")
+    mqtt = client("trust", status=True)
     from paho.mqtt.packettypes import PacketTypes
     from paho.mqtt.properties import Properties
     props = Properties(PacketTypes.PUBLISH)

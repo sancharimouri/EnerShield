@@ -108,13 +108,15 @@ def plant(path=Path(__file__).with_name("plant.json")) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def client(name: str, will=None):
-    """A connected MQTT client that runs its network loop in the background. `will` = (topic, payload): what the
-    broker publishes (retained) if this client dies."""
+def client(name: str, status=False):
+    """A connected MQTT client that runs its network loop in the background. status=True (a long-running service):
+    it says "online" on status/{name} (retained), and the broker says "offline" there if it dies."""
     import paho.mqtt.client as mqtt
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=name, protocol=mqtt.MQTTv5)   # v5: expiring verdicts
-    if will:
-        c.will_set(*will, qos=1, retain=True)
+    if status:
+        c.will_set(f"status/{name}", "offline", qos=1, retain=True)
     c.connect(*BROKER)
+    if status:
+        c.publish(f"status/{name}", "online", qos=1, retain=True)
     c.loop_start()
     return c

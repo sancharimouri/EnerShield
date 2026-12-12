@@ -687,7 +687,7 @@ def run_live(only=()):
     unknown = set(only) - {c["id"] for _, c in cams}
     if unknown:
         sys.exit(f"no such camera in plant.json: {', '.join(sorted(unknown))}")
-    mqtt, stop = client("visionguard"), threading.Event()
+    mqtt, stop = client("visionguard", status=True), threading.Event()
     guards = {c["id"]: Camera(z, c, detect, pose) for z, c in cams}
     locks = {cid: threading.Lock() for cid in guards}
     arm = {(z, c["armed_by"]): guards[c["id"]] for z, c in cams if c.get("armed_by")}   # its machine's run sensor

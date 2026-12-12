@@ -543,8 +543,7 @@ def evaluate():
 
 def run_live(speed=1.0, log=Path("logs/incidents.jsonl"), demo=()):
     f = Fusion(speed=speed, log_dir=log.parent, demo_accounts=demo)
-    mqtt = client("fusion", will=("status/fusion", "offline"))
-    mqtt.publish("status/fusion", "online", qos=1, retain=True)
+    mqtt = client("fusion", status=True)
     lock = __import__("threading").Lock()             # commands arrive on paho's thread, ticks on this one
 
     def on_message(c, u, m):

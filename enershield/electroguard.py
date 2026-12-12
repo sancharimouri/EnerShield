@@ -784,7 +784,7 @@ def evaluate_own_current(trials=10, seed=779):
 def run_live():
     g = ElectroGuard()
     g.pq_log = "logs/pq-daily.jsonl"
-    mqtt = client("electroguard")
+    mqtt = client("electroguard", status=True)
 
     from enershield.messages import SensorHealth
     from enershield.trust import HealthBook

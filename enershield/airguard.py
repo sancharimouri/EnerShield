@@ -303,7 +303,7 @@ def evaluate():
 
 def run_live():
     g = AirGuard()
-    mqtt = client("airguard")
+    mqtt = client("airguard", status=True)
 
     def on_message(c, u, m):
         for risk in g.ingest(loads(Reading, m.payload)):

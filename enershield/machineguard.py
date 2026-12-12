@@ -486,7 +486,7 @@ def evaluate_ims(run):
 
 def run_live():
     g = MachineGuard()
-    mqtt = client("machineguard")
+    mqtt = client("machineguard", status=True)
 
     from enershield.messages import SensorHealth
     from enershield.trust import HealthBook

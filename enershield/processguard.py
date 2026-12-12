@@ -289,7 +289,7 @@ def evaluate():
 
 def run_live():
     g = ProcessGuard()
-    mqtt = client("processguard")
+    mqtt = client("processguard", status=True)
 
     from enershield.messages import SensorHealth
     from enershield.trust import HealthBook
