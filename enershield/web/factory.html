@@ -8,11 +8,11 @@
 <title>Plant twin 3D</title>
 <!-- local copies (vendor/README.md): an offline control room has no CDN -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="factory.css">
+<link rel="stylesheet" href="factory.css?v=20261213g">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
-<script type="module" src="factory.js"></script>
+<script type="module" src="factory.js?v=20261213g"></script>
 </head>
 <body>
 <div id="stage" aria-label="3D model of the plant. Zones glow in their alarm colour; grey means normal." role="img"></div>
@@ -31,10 +31,12 @@
   </div>
   <div class="tb-right">
     <time id="clock" class="clock"></time>
+    <button id="demo-btn" class="pill demo-btn" type="button">Replay a demo</button>
     <button class="pill" id="vg-open" type="button">Video guide</button>
     <a class="pill" id="open-2d" href="index.html">Open the SOC</a>
     <button id="sound" class="pill sound" type="button" aria-pressed="false">Sound: off</button>
     <button id="lang" class="pill lang" lang="hi" type="button">हिंदी</button>
+    <span data-es-pages></span>
   </div>
 </header>
 
@@ -109,10 +111,9 @@
 
 <div id="notice" class="notice" hidden>
   <p id="notice-text"></p>
-  <button id="demo-btn" class="ghost">Replay a demo</button>
 </div>
 
 <p id="walk-hint" class="walk-hint" hidden>W A S D to move, mouse to look, Shift to hurry. Esc to stop walking.</p>
-<script src="nav.js" defer></script>
+<script src="nav.js?v=20261213g" defer></script>
 </body>
 </html>

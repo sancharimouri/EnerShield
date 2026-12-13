@@ -20,4 +20,6 @@ const btn = nav.querySelector("button");
 btn.addEventListener("click", () => btn.setAttribute("aria-expanded", nav.classList.toggle("open")));
 addEventListener("click", (e) => { if (!nav.contains(e.target)) { nav.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); } });
 addEventListener("keydown", (e) => { if (e.key === "Escape") { nav.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); } });
-document.head.append(css); document.body.append(nav);
+const slot = document.querySelector("[data-es-pages]");   // a page with a slot shows the menu in its top bar
+if (slot) btn.textContent = "Pages ▾";
+document.head.append(css); (slot ?? document.body).append(nav);

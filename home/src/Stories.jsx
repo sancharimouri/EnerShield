@@ -153,7 +153,7 @@ function TrustVis({ step }) {
 }
 
 export function TrustStory() {
-  return <Story id="trust" no="08" name="SENSOR TRUST" meta="MOTOR-1-NODE · ESP32 · 3 WITNESSES" steps={TRUST_STEPS} per={78}
+  return <Story id="trust" no="08" name="SENSOR TRUST" meta="MOTOR-1-NODE · ESP32 · 3 WITNESSES" steps={TRUST_STEPS} per={125}
                 vis={step => <TrustVis step={step} />} />;
 }
 
@@ -300,7 +300,7 @@ export function DesignStory() {
   };
   return (
     <div onPointerMove={move} onPointerLeave={() => setXY(null)}>
-      <Story id="design" no="09" name="FACTORY DESIGN" meta={meta} steps={DESIGN_STEPS} per={70} vis={step => <DesignVis step={step} />} />
+      <Story id="design" no="09" name="FACTORY DESIGN" meta={meta} steps={DESIGN_STEPS} per={115} vis={step => <DesignVis step={step} />} />
     </div>
   );
 }

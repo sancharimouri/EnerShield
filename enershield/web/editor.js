@@ -51,7 +51,8 @@ function selected() {
   return sel.kind === "zone" ? z : (z[sel.kind] ?? []).find(o => o.id === sel.id) ?? null;
 }
 const allIds = kind => plant.zones.flatMap(z => (kind === "zone" ? [z.id] : (z[kind] ?? []).map(o => o.id)));
-const hint = text => { $("hint").textContent = text ?? ""; };
+let hintTimer = 0;   // a message clears itself after 6 s
+const hint = text => { $("hint").textContent = text ?? ""; clearTimeout(hintTimer); if (text) hintTimer = setTimeout(() => { $("hint").textContent = ""; }, 6000); };
 
 // ---------------- view
 const pxPerM = () => svg.clientWidth / view.w;
@@ -296,6 +297,34 @@ function select(options, value, onChange) {
   s.addEventListener("change", () => onChange(s.value));
   return s;
 }
+// a dropdown in the page's style: closed, it shows the value; open, it lists every option and has a box to type
+// another (Enter takes it). Typing is only possible while it is open.
+function combo(options, value, onChange) {
+  const wrap = Object.assign(document.createElement("div"), { className: "combo" });
+  const head = Object.assign(document.createElement("button"), { type: "button", className: "combo__head" });
+  head.innerHTML = `<span></span><i aria-hidden="true">▾</i>`; head.firstChild.textContent = value ?? "";
+  head.setAttribute("aria-haspopup", "listbox"); head.setAttribute("aria-expanded", "false");
+  const menu = Object.assign(document.createElement("div"), { className: "combo__menu", hidden: true });
+  const type = Object.assign(document.createElement("input"), { placeholder: "Type a kind, or pick one", spellcheck: false });
+  const list = Object.assign(document.createElement("div"), { className: "combo__list", role: "listbox" });
+  menu.append(type, list); wrap.append(head, menu);
+  menu.addEventListener("click", e => e.preventDefault());   // inside the field's <label>: a click in the menu must not re-press the head
+  const pick = v => { v = v.trim(); if (v) { head.firstChild.textContent = v; onChange(v); } show(false); head.focus(); };
+  const fill = () => list.replaceChildren(...options.filter(o => o.replace("_", " ").includes(type.value.trim().toLowerCase().replace("_", " "))).map(o => {
+    const b = Object.assign(document.createElement("button"), { type: "button", role: "option", textContent: o.replace("_", " ") });
+    b.dataset.v = o;
+    b.toggleAttribute("aria-selected", o === head.firstChild.textContent); b.onclick = () => pick(o); return b; }));
+  const away = e => { if (!wrap.contains(e.target)) show(false); };
+  function show(on) {
+    menu.hidden = !on; head.setAttribute("aria-expanded", String(on));
+    if (on) { type.value = ""; fill(); type.focus(); addEventListener("pointerdown", away); } else removeEventListener("pointerdown", away);
+  }
+  head.onclick = () => show(menu.hidden);
+  type.oninput = fill;
+  type.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pick(list.firstChild?.dataset.v ?? type.value); }   /* Enter: the first match, else what was typed (a new kind) */
+                          if (e.key === "Escape") { show(false); head.focus(); } };
+  return wrap;
+}
 const button = (text, onClick, cls = "") => Object.assign(document.createElement("button"), { type: "button", textContent: text, className: cls, onclick: onClick });
 const num = v => (v === "" ? null : Number(v));
 function edit(fn) {                      // apply fn to a copy of the selection; fn returns false to refuse
@@ -361,9 +390,8 @@ const hintP = t => Object.assign(document.createElement("p"), { className: "hint
 function itemForm(box, o) {
   const KNOWN = sel.kind === "assets" ? ["id", "name", "kind", "x", "y", "sensors"] : ["id", "name", "source", "fps", "x", "y"];
   if (sel.kind === "assets") {
-    const k = input(o.kind, v => edit(t => { t.kind = v.trim() || t.kind; }), { list: "kinds" });
-    const dl = document.createElement("datalist"); dl.id = "kinds"; dl.append(...KINDS.map(v => new Option(v)));
-    box.append(field("Kind", k), dl);
+    // a dropdown of every kind (a datalist only suggested kinds matching the one already typed: "motor" showed only motor)
+    box.append(field("Kind", combo(KINDS, o.kind, v => edit(t => { t.kind = v; }))));
   } else {
     box.append(field("Source (RTSP URL, file, or secret:<id>)", input(o.source, v => edit(t => { t.source = v; }))),
                field("Frames per second", input(o.fps ?? 2, v => { const f = num(v); if (!(f > 0 && f <= 30)) return false; edit(t => { t.fps = f; }); }, { type: "number", min: "0.1", max: "30", step: "0.5" })));
@@ -444,9 +472,9 @@ async function check() {
 }
 let warnedQuota = false;
 function autosave() {
-  try { localStorage.setItem(STORE, JSON.stringify({ plant, plan })); }
+  try { localStorage.setItem(STORE, JSON.stringify({ plant, plan, source })); }
   catch {
-    try { localStorage.setItem(STORE, JSON.stringify({ plant, plan: null })); } catch { /* storage off: nothing to do */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ plant, plan: null, source })); } catch { /* storage off: nothing to do */ }
     if (plan && !warnedQuota) { warnedQuota = true; hint("The plan image is too big to keep in this browser: keep the file to load it again."); }
   }
 }
@@ -464,11 +492,13 @@ $("export").addEventListener("click", () => {
   const blind = plant.zones.flatMap(z => z.cameras ?? []).filter(c => !("source" in c)).length;
   hint(blind ? `${blind} camera(s) have no source (the server hides them): fill them in, or Save to server, which restores them.` : "Exported.");
 });
+let source = null;   // "live" | "file": the chosen source, lit gold and kept with the session
+const lit = which => { source = which; $("open-live").classList.toggle("on", which === "live"); $("open-file").parentElement.classList.toggle("on", which === "file"); autosave(); };
 async function openLive() {
   try {
     const r = await fetch("plant.json");
     if (!r.ok) throw new Error(r.status);
-    sel = null; commit(await r.json());
+    sel = null; commit(await r.json()); lit("live");
     hint("Opened the running layout. Camera sources are hidden; saving on the server restores them.");
     fit();
   } catch { hint("No running layout here: start from an empty plant or open a file."); }
@@ -480,7 +510,7 @@ $("open-file").addEventListener("change", async e => {
   for (const f of files) {
     let obj;
     try { obj = JSON.parse(await f.text()); } catch { hint(`${f.name} is not JSON.`); continue; }
-    if (Array.isArray(obj?.zones)) { sel = null; commit(obj); }
+    if (Array.isArray(obj?.zones)) { sel = null; commit(obj); lit("file"); }
     else if (typeof obj?.image === "string") {
       const img = await loadImage(obj.image).catch(() => null);
       if (img) plan = { ...obj, nw: img.naturalWidth, nh: img.naturalHeight };
@@ -538,7 +568,7 @@ try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { /* none */ }
 if (saved?.plant?.zones) {
   plant = saved.plant;
   if (saved.plan?.image) loadImage(saved.plan.image).then(i => { plan = { ...saved.plan, nw: i.naturalWidth, nh: i.naturalHeight }; fit(); }).catch(() => {});
-  changed(); fit();
+  changed(); fit(); lit(saved.source ?? "live");   // a session saved before sources were kept began from the running layout
   hint("Restored your last session in this browser. “Open live” starts from the running layout.");
 } else {
   changed(); fit(); openLive();

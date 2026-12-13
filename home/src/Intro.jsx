@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import logo3d from "./assets/logo3d.png";
 
+
 // Opening sequence. Concentric arcs spin at their own speeds and directions (some breathing their length) around a
 // holographic EnerShield logo while the plant scene really loads (fonts + first rendered frame). When it is ready the
 // logo flickers out, each ring turns to face right, unwinds into a straight line and the lines streak off the right
@@ -109,6 +110,7 @@ export default function Intro({ ready, lenis }) {
         return g;
       });
       h1.style.opacity = 1;
+      body.classList.add("intro-title");           // the subtitle, buttons and amber marks come in with the headline, not after
       const sweep = (el, delay) => [...el.querySelectorAll(".ln")].forEach((ln, i) =>
         ln.animate([{ transform: "translate3d(-105vw,0,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 1150, delay: delay + i * 70, easing: EASE, fill: "backwards" }));
       sweep(h1, 0);
@@ -123,12 +125,13 @@ export default function Intro({ ready, lenis }) {
       if (stage) { stage.style.transition = ""; stage.style.filter = ""; stage.style.transform = ""; }
       if (veil) veil.style.display = "none";
       lenis.current?.start();
+      body.classList.remove("intro-title");
       setGone(true);
     }
 
     return () => {
       alive = false; timers.forEach(clearTimeout);
-      body.classList.remove("intro-on"); h1.style.opacity = ""; lenis.current?.start();
+      body.classList.remove("intro-on", "intro-title"); h1.style.opacity = ""; lenis.current?.start();
       document.querySelectorAll(".intro-ghost").forEach(g => g.remove());
     };
   }, []);

@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EnerShield · Layout editor</title>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="editor.css">
-<script type="module" src="editor.js"></script>
+<link rel="stylesheet" href="styles.css?v=20261213g">
+<link rel="stylesheet" href="editor.css?v=20261213g">
+<script type="module" src="editor.js?v=20261213g"></script>
 </head>
 <body>
 <header class="status">
@@ -26,6 +26,7 @@
     <button id="open-live" class="pill" type="button" title="Start from the layout this server is running">Open live</button>
     <label class="pill filepick" title="A plant .json, optionally with its .plan.json">Open file<input id="open-file" type="file" accept=".json,application/json" multiple></label>
     <button id="export" class="pill" type="button" title="Download the layout (and its floor-plan sidecar)">Export</button>
+    <span data-es-pages></span>
     <span class="op">
       <button id="save-toggle" class="pill" type="button" aria-expanded="false" aria-controls="save-pop">Save to server</button>
       <form id="save-pop" class="op-pop" hidden>
@@ -76,6 +77,6 @@
     <ul id="errors" class="errors"></ul>
   </aside>
 </div>
-<script src="nav.js" defer></script>
+<script src="nav.js?v=20261213g" defer></script>
 </body>
 </html>

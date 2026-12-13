@@ -9,8 +9,10 @@ import MagicBento from "./bits/MagicBento.jsx";
 import CountUp from "./bits/CountUp.jsx";
 import ElectricBorder from "./bits/ElectricBorder.jsx";
 import Intro from "./Intro.jsx";
+import logo3d from "./assets/logo3d.png";
 import { TrustStory, DesignStory, STORY_RAIL } from "./Stories.jsx";
-import { ArcWave, Spectrum, VisionCounts, GasCurve, PressureTrend, RiskMatrix, MessageFlow } from "./visuals/Signals.jsx";
+import { ArcWave, Spectrum, VisionCounts, GasCurve, PressureTrend, RiskMatrix, MessageFlow, CostRanges } from "./visuals/Signals.jsx";
+import Floater from "./visuals/Floater.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,6 +36,18 @@ const LINKS = [
   { key: "email", name: "Email", sub: "Write to the team", icon: <path d="M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" strokeWidth="1.6"/> },
 ];
 const ICON = Object.fromEntries(LINKS.map(l => [l.key, l.icon]));
+// End credits: source, credit line, licence (as in the repo's README; "belongs to its authors" where none is stated)
+const CREDITS = [
+  ["CWRU Bearing Data Center", "Case Western Reserve University", "Belongs to its authors; cited"],
+  ["NASA IMS bearings", "NASA Prognostics Center of Excellence; IMS, University of Cincinnati", "NASA open data"],
+  ["MultimodalGasData", "MQ gas-sensor recordings", "CC BY 4.0"],
+  ["SKAB", "Skoltech Anomaly Benchmark", "Belongs to its authors; cited"],
+  ["CAUCAFall", "Universidad del Cauca fall dataset", "Belongs to its authors; cited"],
+  ["GMDCSA-24", "Fall detection dataset (Zenodo 10.5281/zenodo.12921216)", "MIT"],
+  ["SH17 PPE", "17-class personal protective equipment images", "CC BY-NC-SA 4.0: non-commercial demo use"],
+  ["IEEE 1159 power events", "Generated in-house from the standard's event definitions", "Ours"],
+  ["Demo camera footage", "A Pexels stock clip and clips we generated with Wan 2.1", "Pexels licence; Apache-2.0 model"],
+];
 
 function Menu({ go }) {
   const [open, setOpen] = useState(false);
@@ -280,10 +294,11 @@ const hl = (text, re) => typeof text !== "string" ? text : text.split(re).map((x
 const hlFacts = ch => ch;       // grids do not highlight running text; only a few big figures are coloured (CSS)
 
 // Every tile measures its own text: if it overflows, the type shrinks (never cut off), re-checked on resize and font load.
-function Cell({ title, children, sub, className = "" }) {
+function Cell({ title, children, sub, className = "", fit: autofit = true }) {   // fit={false}: keep the type size (the tile lays itself out)
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
+    if (!autofit) return;
     const fit = () => {
       let f = 1, n = 0;
       el.style.setProperty("--fit", "1");
@@ -304,6 +319,13 @@ function Cell({ title, children, sub, className = "" }) {
     </div>
   );
 }
+
+// A small line-art figure floating in a fusion tile, drawn only while the grid is on screen
+function Float({ kind }) {
+  const live = useContext(LiveCtx);
+  return <div className="cell__float">{live && <Floater kind={kind} />}</div>;
+}
+const FLOATS = ["nodata", "calm", "why"];
 
 const nice = h => h.replaceAll("_", " ").replace(/^./, m => m.toUpperCase());
 const INKC = "rgba(228,233,233,.85)";
@@ -382,7 +404,7 @@ function Statement({ text, as: Tag = "h2", className = "" }) {
         <span className="ln" key={li}>
           {line.split(" ").map((word, i) => (
             <Fragment key={i}>
-              <span className={`w${word.startsWith("*") ? " accent" : ""}`} aria-hidden="true">{[...word.replace("*", "").replace("*", "")].map((ch, j) => <span key={j} className="c" style={{ "--ci": n++ }}>{ch}</span>)}</span>{" "}
+              <span className={`w${word.startsWith("*") ? " accent" : ""}`} style={word.startsWith("*") ? { "--w0": n } : undefined} aria-hidden="true">{[...word.replace("*", "").replace("*", "")].map((ch, j) => <span key={j} className="c" style={{ "--ci": n++ }}>{ch}</span>)}</span>{" "}
             </Fragment>
           ))}
         </span>
@@ -442,7 +464,7 @@ export default function App() {
   const ready = useRef(null);
   if (!ready.current) { let r; ready.current = { p: new Promise(x => { r = x; }) }; ready.current.resolve = r; }
   const rail = [{ id: "top", name: "Start" }, ...CHAPTERS.map(c => ({ id: c.id, name: c.guard })),
-                { id: "fusion", name: "Fusion" }, { id: "sim-to-real", name: "Sim to real" }, { id: "see-it", name: "Live twin" }, ...STORY_RAIL];
+                { id: "fusion", name: "Fusion" }, { id: "sim-to-real", name: "Sim to real" }, ...STORY_RAIL, { id: "see-it", name: "Watch it live" }];
 
   useEffect(() => {
     const stage = new PlantStage(host.current, plant, { reduced });
@@ -454,7 +476,7 @@ export default function App() {
     if (!reduced) {
       lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
       lenisRef.current = lenis; LENIS = lenis;
-      if (document.body.classList.contains("intro-on")) lenis.stop();   // the opening sequence starts it again
+      if (document.body.classList.contains("intro-on")) { lenis.scrollTo(0, { immediate: true, force: true }); lenis.stop(); }   // from the top; the opening starts it again
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
@@ -548,7 +570,7 @@ export default function App() {
               </span>
             </div>
           </div>
-          <p className="scroll-hint" aria-hidden="true">Scroll to walk the plant</p>
+          <p className="scroll-hint" aria-hidden="true"><span>Scroll down to explore</span><i /></p>
         </section>
 
         {CHAPTERS.map((c, i) => <Chapter key={c.id} c={c} index={i} />)}
@@ -570,7 +592,7 @@ export default function App() {
                 <ul className="swatches swatches--list">{SWATCHES.map(([n, col]) => <li key={n}><i className={col ? "" : "hatch"} style={col ? { background: col } : undefined} />{n}</li>)}</ul>
                 <p className="cell__text">Grey is normal, so the eye goes straight to what isn't.</p>
               </Cell>) },
-            ...FUSION.cards.slice(0, 3).map(k => ({ rowSpan: 2, content: <Cell title={k.name}><p className="cell__text">{k.name.startsWith("Alarms") ? hl(k.text, /((?<=after )\d+|(?<=within )\d+)/) : k.text}</p></Cell> })),
+            ...FUSION.cards.slice(0, 3).map((k, i) => ({ rowSpan: 2, content: <Cell title={k.name}><Float kind={FLOATS[i]} /><p className="cell__text">{k.name.startsWith("Alarms") ? hl(k.text, /((?<=after )\d+|(?<=within )\d+)/) : k.text}</p></Cell> })),
             { colSpan: 2, content: (
               <Cell title="Five guards, one decision" sub="Each watches one family of hazards">
                 <ul className="chips">{CHAPTERS.map(c => <li key={c.id}>{c.guard}</li>)}</ul>
@@ -588,33 +610,48 @@ export default function App() {
             { colSpan: 4, content: <Cell className="cell--flow" title="One message format, end to end"><div className="cell__visual cell__visual--flow"><MessageFlow /></div></Cell> },
             { content: <Cell className="cell--big" sub="One message bus" title="MQTT"><p className="cell__text">Every sensor, guard and alert is a message on one broker.</p></Cell> },
             { content: <Cell className="cell--big cell--accent" sub="One family of hazards each" title={<><Odo text="5" /> guards</>}><p className="cell__text">Electrical, machine, vision, air, process.</p></Cell> },
-            { colSpan: 2, rowSpan: 2, content: (
-              <Cell title="Real recordings, replayed">
-                <ul className="chips">{SIM.datasets.map(d => <li key={d}>{d}</li>)}</ul>
-                <p className="cell__text">Every result on this page was measured on data the guard never saw while it was being built.</p>
+            { colSpan: 3, rowSpan: 2, content: (
+              <Cell className="cell--cost" fit={false} title="What one machine costs to watch">
+                <div className="cell__visual cell__visual--cost"><CostRanges /></div>
+                <p className="cell__text">Prototype parts per sensor node, ₹ thousand. One pilot kit, all five Guards: ₹28–36k. Software: ₹0.</p>
+                <div className="cell__recs">
+                  <h4>Real recordings, replayed</h4>
+                  <ul className="chips chips--sm">{SIM.datasets.map(d => <li key={d}>{d}</li>)}</ul>
+                </div>
               </Cell>) },
-            { rowSpan: 2, content: <Cell className="cell--big cell--accent" sub="ESP32-S3 sensor node" title={<Odo text="₹600 to ₹900" />}><p className="cell__text">Vibration, current and leakage sensing for one machine, before the industrial upgrade.</p></Cell> },
-            { rowSpan: 2, content: <Cell className="cell--big" sub="No cloud, no GPU" title="Runs on a laptop"><p className="cell__text">Guards, fusion and the twin run on the plant's own network.</p></Cell> },
+            { rowSpan: 2, content: (
+              <Cell className="cell--big cell--duo">
+                <h3 className="cell__title cell__title--amber"><Odo text="₹600 to ₹900" /></h3>
+                <p className="cell__text">The ESP32-S3 controller at the heart of every sensor node.</p>
+                <h3 className="cell__title">Runs on a laptop</h3>
+                <p className="cell__text">Guards, fusion and the twin run on the plant's own network. No cloud, no GPU.</p>
+              </Cell>) },
             { content: <Cell className="cell--big" sub="Plant twin" title="SOC and 3D"><p className="cell__text">A Safety Operations Center and an explorable 3D plant, fed by the same messages. <a className="cell__link" href={SOC}>Open the SOC →</a></p></Cell> },
             { content: <Cell className="cell--big" sub="Two languages" title="EN · हिंदी"><p className="cell__text">Alerts and the twin speak English and Hindi.</p></Cell> },
             { content: <Cell className="cell--big cell--accent" sub="Replayed as sensors" title={<><Odo text={String(SIM.datasets.length)} /> datasets</>}><p className="cell__text">Real bearings, power, falls and PPE.</p></Cell> },
             { content: <Cell className="cell--big" sub="One shared contract" title="1 format"><p className="cell__text">Topics and messages are defined once and shared by every component.</p></Cell> },
           ]} />
 
-        <section className="cta" id="see-it">
-          <Statement text={CTA.statement} />
-          <Lede>{CTA.lede}</Lede>
-          <div className="actions">
-            <a className="btn btn--solid" href={SOC}>Open the Safety Operations Center</a>
-            <a className="btn" href={TWIN}>Open the 3D twin</a>
-            <a className="btn btn--quiet" href={`${TWIN}?demo`}>Replay the demo</a>
-          </div>
-        </section>
         <TrustStory />
         <DesignStory />
-        <section className="cta cta--team" id="team">
-          <div className="team">
-            <h2 className="team__h">Connect with Team Rookiez</h2>
+        {/* the ending: the call to action on a translucent dark cast (the plant shows through), then one opaque grainy surface
+            with the team, the source code, the credits and the links (laid out like the depthwizard home page's ending) */}
+        <section className="end" id="see-it">
+          <div className="end__cta">
+            <p className="end__eyebrow">The demo plant, running now</p>
+            <Statement text={CTA.statement} className="end__title" />
+            <Lede>{CTA.lede}</Lede>
+            <div className="actions end__actions">
+              <a className="btn btn--solid" href={SOC}>Open the SOC</a>
+              <a className="btn" href={TWIN}>Open the 3D twin</a>
+            </div>
+            <a className="end__source" href={`${TWIN}?demo`}>Or replay the demo, no broker needed</a>
+          </div>
+          <div className="end__surface">
+          <div className="end__duo">
+          <div className="end__team" id="team">
+            <p className="end__eyebrow">Team Rookiez</p>
+            <h2 className="end__h">Connect with the team</h2>
             <ul className="team__people">
               {MEMBERS.map(m => (
                 <li key={m.name}>
@@ -627,15 +664,46 @@ export default function App() {
                       </a>))}
                   </span>
                 </li>))}
-              <li className="team__repo">
-                {REPO ? <a href={REPO} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON.repo}</svg><b>Source code</b></a>
-                      : <span className="soon" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true">{ICON.repo}</svg><b>Source code</b><i>GitHub repository coming soon</i></span>}
-              </li>
             </ul>
           </div>
-          <footer className="foot">
-            <p>EnerShield is built by Team Rookiez for HackOdisha 6.0. Test data: CWRU and NASA IMS bearings, IEEE 1159 power events, MultimodalGasData, SKAB, CAUCAFall and GMDCSA-24 falls, SH17 PPE (non-commercial licence).</p>
+          <div className="end__code">
+            <p className="end__eyebrow">Open source</p>
+            <h2 className="end__h">Read the code</h2>
+            <a className="end__repo" href={REPO} target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true">{ICON.repo}</svg>
+              <b>sancharimouri/EnerShield</b>
+              <i>GITHUB · MIT LICENCE ↗</i>
+            </a>
+          </div>
+          </div>
+          <div className="end__credits">
+            <p className="end__eyebrow">Credits</p>
+            <h2 className="end__h">Built on open data</h2>
+            <ul className="credits">
+              {CREDITS.map(([src, by, lic]) => <li key={src}><p className="credits__src">{src}</p><p className="credits__by">{by}</p><p className="credits__lic">{lic}</p></li>)}
+              <li className="credits__logo" aria-hidden="true"><div className="intro__holo credits__holo" style={{ "--logo": `url(${logo3d})` }}><img src={logo3d} alt="" /></div></li>
+            </ul>
+          </div>
+          <footer className="end__foot">
+            <div className="end__cols">
+              <div>
+                <p className="end__logo"><img src="../logo.svg" alt="" width="30" height="30" />EnerShield</p>
+                <p className="end__tag">Five AI Guards, one live factory twin, and sensors that check themselves. Built for India's MSMEs.</p>
+              </div>
+              <nav aria-label="Product">
+                <p className="end__label">Product</p>
+                <a href={SOC}>Safety Operations Center</a><a href={TWIN}>3D live twin</a><a href="../editor.html">Layout editor</a>
+                <a href="../walk.html">Commissioning walk</a><a href={`${TWIN}?demo`}>Replay the demo</a>
+              </nav>
+              <nav aria-label="Project">
+                <p className="end__label">Project</p>
+                <a href={REPO} target="_blank" rel="noopener">Source code</a><a href={`${REPO}#readme`} target="_blank" rel="noopener">Docs</a>
+                <a href={`${TWIN}#video-guide`}>Video guide</a><a href="#top" onClick={e => { e.preventDefault(); go("top"); }}>Back to the top</a>
+              </nav>
+            </div>
+            <p className="end__bar">Designed and built by Team Rookiez (Sanchari Mouri, Saptak Saha, Gargee Ghosh) for HackOdisha 6.0 · © 2026 Team Rookiez. Code under the MIT licence; data under its source licences. Sensor readings in the demo are simulated.</p>
           </footer>
+          </div>
         </section>
       </main>
     </>

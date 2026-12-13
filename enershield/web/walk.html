@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EnerShield · Commissioning walk</title>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="walk.css">
+<link rel="stylesheet" href="styles.css?v=20261213g">
+<link rel="stylesheet" href="walk.css?v=20261213g">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
-<script type="module" src="walk.js"></script>
+<script type="module" src="walk.js?v=20261213g"></script>
 </head>
 <body>
 <header class="status">
@@ -22,6 +22,7 @@
   <span class="right">
     <button id="open-live" class="pill" type="button" title="Start from the layout this server is running">Open live</button>
     <label class="pill filepick" title="A plant .json, optionally with its .plan.json">Open file<input id="open-file" type="file" accept=".json,application/json" multiple></label>
+    <span data-es-pages></span>
     <span class="op">
       <button id="save-toggle" class="pill" type="button" aria-expanded="false" aria-controls="save-pop">Save</button>
       <form id="save-pop" class="op-pop" hidden>
@@ -42,21 +43,39 @@
     <p id="hint" class="maphint" role="status"></p>
   </section>
   <section class="steps">
+    <div class="phone">
+      <img class="phone__qr" src="walk-qr.svg" alt="QR code: enershield-ai.vercel.app/walk.html" width="96" height="96">
+      <div class="phone__txt">
+        <p class="phone__t"><span class="desk">Try it on your phone</span><span class="mob">Map a machine</span></p>
+        <p class="phone__s"><span class="desk">Scan with the camera: this page opens on the phone. </span>Real AR on your floor works only in Chrome on Android; elsewhere, tap the map.</p>
+        <button id="guide-btn" class="guide-btn" type="button" popovertarget="guide">Directions <span id="guide-n">0/5</span></button>
+      </div>
+    </div>
+    <div id="guide" class="guide" popover>
+      <p class="guide__h">Directions <button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close">✕</button></p>
+      <ol class="guide__steps">
+        <li data-g="refs"><b>Pick two corners.</b> Press <em>Ref A</em> and tap a zone corner on the map, then <em>Ref B</em> for a far corner.</li>
+        <li data-g="ar"><b>Align with AR</b> <small>(Chrome on Android only, optional)</small>. Press <em>Start AR</em> and point at the floor until a gold ring appears. Put it on corner A and press <em>Mark A</em>, then the same for B. The plan snaps onto your room.</li>
+        <li data-g="node"><b>Pick the machine.</b> Choose its Guard, then scan the node's QR label or press <em>Demo node</em>.</li>
+        <li data-g="place"><b>Place it.</b> Press <em>Place</em> and tap where it stands: on the map, or its base on the floor in AR.</li>
+        <li data-g="check"><b>Check it.</b> <em>Review</em> turns green when the server accepts the layout, using the same rules as the SOC, the 3D twin and every Guard.</li>
+      </ol>
+      <p class="guide__note">Your walk stays in this browser. Saving it as a new plant layout needs an operator account.</p>
+    </div>
     <p id="mode" class="mode" role="status"></p>
 
     <h3>1 · Align <span id="align-state" class="state"></span></h3>
-    <div class="btns">
-      <button type="button" data-pick="A">Reference A on map</button>
-      <button type="button" data-pick="B">Reference B on map</button>
-      <button type="button" data-pick="C" title="Optional: a third known point, to measure the error">Check point C</button>
+    <div class="btns btns--row">
+      <button type="button" data-pick="A">Ref A</button>
+      <button type="button" data-pick="B">Ref B</button>
+      <button type="button" data-pick="C" title="Optional: a third known point, to measure the error">Check C</button>
+      <button id="ar-start" type="button" class="go" hidden>Start AR</button>
     </div>
-    <p class="hint small">Pick two points you can find on the floor (pillar or wall corners: picks snap to zone corners), 10 m or more apart. Then start AR and tap each on the floor.</p>
-    <div class="btns"><button id="ar-start" type="button" class="go" hidden>Start AR</button></div>
 
     <h3>2 · Machine</h3>
     <div class="grid2">
       <label>Node id <input id="node" placeholder="printed under the QR" autocomplete="off" spellcheck="false"></label>
-      <button id="scan" type="button" hidden>Scan QR</button>
+      <div class="btns btns--node"><button id="scan" type="button" hidden>Scan QR</button><button id="demo-node" type="button">Demo node</button></div>
       <label>Guard <select id="kit"></select></label>
       <label id="kind-row">Kind <select id="kind"></select></label>
       <label>Name <input id="name" placeholder="e.g. Feed pump 2"></label>
@@ -65,11 +84,11 @@
     <div class="btns">
       <button id="place" type="button" class="go">Place: tap its base</button>
       <button id="move" type="button" disabled title="Select a machine or camera on the map or in the list first">Move selected</button>
+      <button id="undo" type="button">Undo</button>
     </div>
 
     <h3>3 · Review <span id="check" class="state">not checked</span></h3>
     <ol id="done" class="done"></ol>
-    <div class="btns"><button id="undo" type="button">Undo</button></div>
     <ul id="errors" class="errors"></ul>
   </section>
 </main>
@@ -78,8 +97,8 @@
   <p id="ar-prompt" class="ar-prompt" role="status"></p>
   <label class="ar-node">Node <input id="ar-node" autocomplete="off" spellcheck="false"></label>
   <div class="btns">
-    <button type="button" data-ar="A">Tap A</button>
-    <button type="button" data-ar="B">Tap B</button>
+    <button type="button" data-ar="A">Mark A</button>
+    <button type="button" data-ar="B">Mark B</button>
     <button type="button" data-ar="C">Check C</button>
     <button id="ar-scan" type="button" hidden>Scan QR</button>
     <button type="button" data-ar="place" class="go">Place</button>
@@ -95,6 +114,6 @@
   <p class="hint">Point at the node's QR code.</p>
   <button id="scan-close" type="button">Close</button>
 </dialog>
-<script src="nav.js" defer></script>
+<script src="nav.js?v=20261213g" defer></script>
 </body>
 </html>

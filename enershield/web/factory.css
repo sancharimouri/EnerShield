@@ -345,3 +345,16 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 8px 30px rgba(0, 0, 0, .45); }
 .toast.bad { border-left-color: var(--critical); }
 .toast[hidden] { display: none; }
+
+/* "Replay a demo" lives in the top bar, always there, in gold (the notice below only explains a missing feed) */
+.topbar .demo-btn { border-color: var(--gold); background: var(--gold); color: #0b0f12; font-weight: 600; }
+.topbar .demo-btn:hover { background: var(--gold-hi); border-color: var(--gold-hi); }
+/* the Pages menu in the top bar (nav.js mounts it in [data-es-pages]) */
+.topbar .es-pages { position: relative; right: auto; bottom: auto; z-index: 40; }
+.topbar .es-pages > button { height: 26px; padding: 0 11px; border: 1px solid var(--line); border-radius: 2px; background: rgba(214, 173, 92, .04);
+  color: var(--text); font: 400 11px/1 var(--sans); letter-spacing: .04em; }
+.topbar .es-pages > button:hover { border-color: var(--gold); }
+.topbar .es-pages ul { top: calc(100% + 6px); bottom: auto; }
+.topbar .es-pages > button, .topbar .pill { white-space: nowrap; }
+.topbar #guards { min-width: 110px; }   /* a crowded bar shortens the guard list with …, never down to its dot */
+@media (max-width: 1500px) { .topbar :is(.clock, .tag) { display: none; } }   /* a laptop-wide bar: room for the buttons that matter */

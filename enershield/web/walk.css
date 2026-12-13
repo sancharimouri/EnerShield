@@ -54,3 +54,75 @@ button:disabled { opacity: .4; cursor: default; }
 
 #scanner { padding: 10px; background: var(--bg2); border: 1px solid var(--line); color: var(--ink); }
 #scanner video { width: min(80vw, 480px); display: block; }
+
+
+/* the selected source (Open live / Open file) is filled gold */
+.status .pill.on { color: #0b0f12; border-color: var(--gold); background: var(--gold); font-weight: 600; }
+.filepick::before { display: none; }   /* a button, not a status pill: no green dot */
+
+/* the side panel fits a laptop screen without scrolling */
+.steps h3 { margin: 12px 0 2px; }
+.steps button, .ar-ui button { min-height: 32px; }
+.btns--row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.btns--row button { padding: 0 6px; }
+.btns--node { margin: 0; }
+.btns--node button { flex: 1; }
+.done { max-height: 22vh; overflow: auto; }
+.mode { margin: 10px 0 0; font-size: 11.5px; color: #4cc38a; }
+.mode:empty { display: none; }
+
+/* try it on a phone: the QR, one line on AR, and the Directions button */
+.phone { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line);
+  background: rgba(214, 173, 92, .05); }
+.phone__qr { display: block; width: 96px; height: 96px; }
+.phone__t { margin: 0 0 4px; color: var(--gold-hi); font: 600 13px var(--sans); }
+.phone__s { margin: 0 0 10px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+@media (pointer: coarse) { .phone { grid-template-columns: 1fr; } .phone__qr { display: none; } }   /* already on the phone */
+.steps .guide-btn { min-height: 30px; padding: 0 12px; border-color: var(--gold); color: var(--gold-hi); }
+.guide-btn span { margin-left: 6px; font: 10.5px var(--mono); color: var(--muted); }
+
+/* the directions: a native popover over the side panel, each step ticks itself off */
+.guide { position: fixed; inset: 64px 14px auto auto; width: min(352px, calc(100vw - 28px)); margin: 0; padding: 16px 18px;
+  border: 1px solid var(--gold); background: #0b1622f7; color: var(--ink); box-shadow: 0 18px 50px #000a; }
+.guide__h { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; color: var(--gold-hi); font: 600 14px var(--sans); }
+.guide__h button { border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.guide__steps { margin: 0; padding: 0; list-style: none; counter-reset: g; font-size: 12.5px; line-height: 1.5; }
+.guide__steps li { position: relative; padding: 7px 0 7px 32px; counter-increment: g; color: var(--muted); }
+.guide__steps li + li { border-top: 1px solid var(--line); }
+.guide__steps li::before { content: counter(g); position: absolute; left: 0; top: 8px; width: 20px; height: 20px; display: grid; place-items: center;
+  border: 1px solid var(--gold); border-radius: 50%; font: 10px var(--mono); color: var(--gold-hi); }
+.guide__steps li.ok::before { content: "✓"; border-color: #4cc38a; color: #4cc38a; }
+.guide__steps b { color: var(--ink); font-weight: 600; }
+.guide__steps em { font-style: normal; color: var(--gold-hi); }
+.guide__steps small { font-size: 11px; }
+.guide__note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+
+/* on a phone the message sits at the bottom of the screen, always in view */
+@media (max-width: 899px) { .maphint { position: fixed; top: auto; bottom: 14px; z-index: 50; } }
+.mob { display: none; }
+@media (pointer: coarse) { .desk { display: none; } .mob { display: inline; } }
+/* a narrow top bar: one line, the logo alone */
+@media (max-width: 560px) {
+  .status { gap: 8px; }
+  .status .brand span, .status .brand em { display: none; }
+  .status .right { gap: 5px; }
+  .status .pill, .status .es-pages > button { padding: 0 8px; white-space: nowrap; }
+}
+
+/* wide screens: the panel is a column that never scrolls; the Review list takes what is left and scrolls inside */
+@media (min-width: 900px) {
+  .steps { display: flex; flex-direction: column; overflow: hidden; }
+  .steps > * { flex: none; }
+  .steps > .done { flex: 0 1 auto; min-height: 24px; max-height: none; }
+}
+/* short laptop windows */
+@media (min-width: 900px) and (max-height: 720px) {
+  .steps { padding-top: 8px; }
+  .phone { grid-template-columns: 76px 1fr; gap: 10px; padding: 8px 10px; }
+  .phone__qr { width: 76px; height: 76px; }
+  .phone__s { margin-bottom: 6px; font-size: 11px; line-height: 1.35; }
+  .steps h3 { margin: 8px 0 2px; }
+  .steps button, .grid2 input, .grid2 select { min-height: 29px; }
+  .grid2 { gap: 5px 8px; }
+  .btns { margin: 4px 0; }
+}

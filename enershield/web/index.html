@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EnerShield SOC · Safety Operations Center</title>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261213g">
 <!-- local copy (vendor/README.md): an offline control room has no CDN -->
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=20261213g"></script>
 </head>
 <body>
 <header class="status">
@@ -26,6 +26,7 @@
     <time id="clock" class="clock"></time>
     <button id="sound" class="pill sound" type="button" aria-pressed="false">Sound: off</button>
     <button id="lang" class="pill lang" type="button" lang="hi" hidden>हिंदी</button>
+    <span data-es-pages></span>
     <span class="op">
       <button id="op-toggle" class="pill op-toggle" type="button" aria-expanded="false" aria-controls="op-pop">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>
@@ -116,6 +117,6 @@
 
   </main>
 </div>
-<script src="nav.js" defer></script>
+<script src="nav.js?v=20261213g" defer></script>
 </body>
 </html>

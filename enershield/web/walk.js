@@ -16,12 +16,14 @@ let taps = { A: null, B: null, C: null };           // the same points tapped on
 let T = null, floorY = 0, epoch = 0, sessionNo = 0; // AR -> plant, AR floor height; bumped at every alignment / AR session
 let placements = [];                                 // this walk: {kind, id, ar:[x,z]|null, session, epoch}
 let mapPick = null, want = null, sel = null;         // map pick (A/B/C/place/move), AR tap wanted, selection
+let source = null, checkOk = false;                  // "live" | "file": which Open button is lit; the last check passed
 const undo = [];
 
 // ---------------- messages and state
-const hint = t => { $("hint").textContent = t; $("ar-prompt").textContent = t; };
+let hintTimer = 0;   // the map message clears itself after 6 s; the AR prompt stays (it is the instruction in AR)
+const hint = t => { $("hint").textContent = t; $("ar-prompt").textContent = t; clearTimeout(hintTimer); if (t) hintTimer = setTimeout(() => { $("hint").textContent = ""; }, 6000); };
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ plant, plan, refs, placements })); } catch { /* storage full or off */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ plant, plan, refs, placements, source })); } catch { /* storage full or off */ }
 }
 function remember() { undo.push(JSON.stringify({ plant, placements })); if (undo.length > 100) undo.shift(); }
 function changed() { save(); render(); scheduleCheck(); }
@@ -38,17 +40,24 @@ function render() {
   const pad = 2, w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad, r = Math.max(w, h) / 90;
   svg.setAttribute("viewBox", `${b[0] - pad} ${b[1] - pad} ${w} ${h}`);
   if (plan) el("image", { href: plan.image, x: plan.x, y: plan.y, width: plan.w, height: plan.h, preserveAspectRatio: "none", opacity: 0.4, class: "inv" }, svg);
+  // every label stays inside its zone: a zone name shrinks to fit; a machine label flips left, then shrinks
+  const shrink = (t, room) => { const w = t.getBBox().width; if (w > room) t.setAttribute("font-size", parseFloat(t.getAttribute("font-size")) * room / w); };
   for (const z of plant.zones) {
     el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, class: "zone" }, svg);
-    el("text", { x: z.x + r, y: z.y + 2.4 * r, "font-size": 1.9 * r, class: "zlabel" }, svg).textContent = z.name;
+    const t = el("text", { x: z.x + r, y: z.y + 2.4 * r, "font-size": 1.9 * r, class: "zlabel" }, svg);
+    t.textContent = z.name; shrink(t, z.w - 2 * r);
   }
-  for (const [kind, o] of items()) {
+  for (const z of plant.zones) for (const [kind, o] of [...(z.assets ?? []).map(o => ["assets", o]), ...(z.cameras ?? []).map(o => ["cameras", o])]) {
     if (o.x == null) continue;
     const isSel = sel?.id === o.id, isNew = placements.some(p => p.id === o.id);
     const g = el("g", { class: `item ${isSel ? "sel" : ""} ${isNew ? "new" : ""}` }, svg);
     if (kind === "cameras") el("rect", { x: o.x - r * 0.8, y: o.y - r * 0.8, width: 1.6 * r, height: 1.6 * r, class: "dot" }, g);
     else el("circle", { cx: o.x, cy: o.y, r: r * 0.9, class: "dot" }, g);
-    el("text", { x: o.x + 1.3 * r, y: o.y + 0.6 * r, "font-size": 1.6 * r }, g).textContent = o.id;
+    const t = el("text", { x: o.x + 1.3 * r, y: o.y + 0.6 * r, "font-size": 1.6 * r }, g);
+    t.textContent = o.id;
+    const right = z.x + z.w - 0.5 * r - (o.x + 1.3 * r), left = o.x - 1.3 * r - (z.x + 0.5 * r);
+    if (t.getBBox().width > right && left > right) { t.setAttribute("x", o.x - 1.3 * r); t.setAttribute("text-anchor", "end"); shrink(t, left); }
+    else shrink(t, right);
   }
   for (const k of ["A", "B", "C"]) if (refs[k]) {
     const [x, y] = refs[k];
@@ -62,7 +71,22 @@ function render() {
   for (const b of document.querySelectorAll("[data-pick]")) b.setAttribute("aria-pressed", String(mapPick === b.dataset.pick));
   for (const b of [$("place"), $("move")]) b.setAttribute("aria-pressed", String(mapPick === b.id));
   if (session) drawFloor();
+  $("open-live").classList.toggle("on", source === "live");
+  $("open-file").parentElement.classList.toggle("on", source === "file");
+  guide();
 }
+// the judge's guide: each step ticks itself off as it is done
+function guide() {
+  const done = { refs: refs.A && refs.B, ar: Boolean(T), node: Boolean($("node").value.trim()) || placements.length > 0,
+                 place: placements.length > 0, check: checkOk && placements.length > 0 };
+  for (const li of document.querySelectorAll("[data-g]")) li.classList.toggle("ok", Boolean(done[li.dataset.g]));
+  $("guide-n").textContent = `${Object.values(done).filter(Boolean).length}/5`;
+}
+$("demo-node").addEventListener("click", () => {
+  const used = new Set(items().flatMap(([, o]) => (o.sensors ?? []).map(s => s.node)));
+  let n = 1; while (used.has(`demo-node-${n}`)) n++;
+  takeNode(`demo-node-${n}`); guide();
+});
 function toPlant(e) {
   const p = svg.createSVGPoint();
   p.x = e.clientX; p.y = e.clientY;
@@ -166,7 +190,7 @@ function takeNode(text) {
     hint(`Node ${n.node}${n.kit ? ` (${KITS[n.kit].guard})` : ""}. Now tap its base.`);
   } catch (err) { hint(err.message); }
 }
-$("node").addEventListener("change", e => takeNode(e.target.value));
+$("node").addEventListener("change", e => { takeNode(e.target.value); guide(); });
 $("ar-node").addEventListener("change", e => takeNode(e.target.value));
 $("ar-node").addEventListener("input", e => { $("node").value = e.target.value; });   // a floor tap doesn't blur it
 
@@ -200,12 +224,11 @@ let session = null, renderer, scene, cam3, reticle, hitSource, lastHit = null, f
 async function arSupported() { try { return Boolean(await navigator.xr?.isSessionSupported("immersive-ar")); } catch { return false; } }
 arSupported().then(ok => {
   $("ar-start").hidden = !ok;
-  $("mode").textContent = ok ? "AR is available: pick A and B on the map, then Start AR."
-    : "No AR in this browser (it needs Chrome on Android with ARCore, over localhost or HTTPS): tap the map instead.";
+  $("mode").textContent = ok ? "AR ready on this phone: pick Ref A and Ref B, then Start AR." : "";   // no AR: the phone box already says so
 });
-$("ar-start").addEventListener("click", startAR);
+$("ar-start").addEventListener("click", () => startAR().catch(err => hint(`AR could not start: ${err.message}`)));
 async function startAR() {
-  if (!refs.A || !refs.B) return hint("Pick references A and B on the map first.");
+  if (!refs.A || !refs.B) return hint("First pick Ref A and Ref B on the map (two zone corners), then press Start AR.");
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -237,14 +260,17 @@ async function startAR() {
   s.addEventListener("select", onSelect);
   $("ar-ui").hidden = false;
   want = "A";
-  hint("Stand over reference A, aim the ring at it on the floor and tap the screen.");
+  hint("Point at the floor and move slowly until a gold ring appears. Put the ring on corner A, then press Mark A (or tap the screen).");
   renderer.setAnimationLoop(frame);
   render();
 }
-$("ar-ui").addEventListener("beforexrselect", e => e.preventDefault());     // taps on the overlay are not floor taps
+// taps on the overlay's controls are not floor taps; a tap anywhere else is (the overlay root covers the whole screen,
+// so cancelling every beforexrselect on it swallowed all floor taps: "tapping A or B does nothing")
+$("ar-ui").addEventListener("beforexrselect", e => { if (e.target.closest("button, input, label, select")) e.preventDefault(); });
 for (const b of document.querySelectorAll("[data-ar]")) b.addEventListener("click", () => {
   want = b.dataset.ar;
-  if (want === "A" || want === "B") taps = { ...taps, A: null, B: null };   // re-align: both references again
+  if ((want === "A" || want === "B") && taps.A && taps.B) taps = { A: null, B: null, C: taps.C };   // re-align: both references again
+  if (lastHit) return onSelect();                                       // the gold ring is on the floor: mark that spot now
   hint({ A: "Aim at reference A on the floor and tap.", B: "Aim at reference B on the floor and tap.",
          C: refs.C ? "Aim at check point C and tap." : "Pick check point C on the map first (exit AR).",
          place: "Aim at the machine's base and tap.", move: sel ? `Aim at ${sel.id}'s new position and tap.` : "Select it first." }[want]);
@@ -265,12 +291,12 @@ function frame(_t, xr) {
 }
 function onSelect() {
   if (!want) return;
-  if (!lastHit) return hint("No floor under the ring yet: move the phone slowly over the floor.");
+  if (!lastHit) return hint("No floor found yet: point the phone at the floor and move it slowly until the gold ring appears.");
   const ar = [lastHit[0], lastHit[2]];
   if (want === "A" || want === "B") {
     taps = { ...taps, [want]: lastHit };
     if (taps.A && taps.B) align();
-    else { want = want === "A" ? "B" : "A"; hint(`Now reference ${want}.`); }
+    else { want = want === "A" ? "B" : "A"; hint(`Marked. Now put the ring on corner ${want} and press Mark ${want}.`); }
     return render();
   }
   if (want === "C") {
@@ -334,7 +360,7 @@ async function openLive() {
   try {
     const r = await fetch("plant.json");
     if (!r.ok) throw new Error(r.status);
-    remember(); plant = await r.json(); placements = []; sel = null;
+    remember(); plant = await r.json(); placements = []; sel = null; source = "live";
     hint("Opened the running layout (camera sources are hidden; saving restores them)."); changed();
   } catch { hint("No running layout here: open a file."); }
 }
@@ -343,7 +369,7 @@ $("open-file").addEventListener("change", async e => {
   for (const f of [...e.target.files]) {
     let obj;
     try { obj = JSON.parse(await f.text()); } catch { hint(`${f.name} is not JSON.`); continue; }
-    if (Array.isArray(obj?.zones)) { remember(); plant = obj; placements = []; sel = null; }
+    if (Array.isArray(obj?.zones)) { remember(); plant = obj; placements = []; sel = null; source = "file"; }
     else if (typeof obj?.image === "string" && [obj.x, obj.y, obj.w, obj.h].every(Number.isFinite)) plan = obj;
     else hint(`${f.name} is neither a plant layout nor a plan sidecar.`);
   }
@@ -358,8 +384,9 @@ async function check() {
     const res = await r.json();
     st.textContent = res.ok ? "passes the contract" : `${res.errors.length} problem(s)`;
     st.className = `state ${res.ok ? "ok" : "bad"}`;
+    checkOk = res.ok; guide();
     ul.replaceChildren(...(res.errors ?? []).map(t => Object.assign(document.createElement("li"), { textContent: t })));
-  } catch { st.textContent = "check needs the twin server"; st.className = "state"; }
+  } catch { st.textContent = "check needs the twin server"; st.className = "state"; checkOk = false; guide(); }
 }
 $("save-toggle").addEventListener("click", () => {
   const pop = $("save-pop"), open = pop.hidden;
@@ -384,7 +411,7 @@ $("save-pop").addEventListener("submit", async e => {
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { /* none */ }
 if (saved?.plant?.zones) {
-  ({ plant, refs } = saved); plan = saved.plan ?? null;
+  ({ plant, refs } = saved); plan = saved.plan ?? null; source = saved.source ?? "live";   // a walk saved before sources were kept began from the running layout
   placements = (saved.placements ?? []).map(p => ({ ...p, session: null }));   // AR sessions don't survive a reload
   hint("Restored your last walk in this browser. “Open live” starts again from the running layout.");
   render(); scheduleCheck();

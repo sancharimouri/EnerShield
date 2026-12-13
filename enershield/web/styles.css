@@ -319,3 +319,43 @@ button.ghost { background: transparent; color: var(--ink); }
 .toast.bad { border-left-color: #ff5c5c; }
 .toast[hidden] { display: none; }
 .shelve[hidden] { display: none; }
+
+/* the Pages menu in a page's top bar (walk, editor); nav.js mounts it in [data-es-pages] */
+.status .es-pages { position: relative; right: auto; bottom: auto; z-index: 40; }
+.status .es-pages > button { height: 26px; padding: 0 11px; border: 1px solid var(--line); border-radius: 2px; background: rgba(214, 173, 92, .04);
+  color: var(--ink); font: 400 11px/1 var(--sans); letter-spacing: .04em; }
+.status .es-pages ul { top: calc(100% + 6px); bottom: auto; }
+
+/* ---------- a laptop-sized SOC: nothing in the strip, the KPIs or the top bar is cut off */
+/* the chart legend stays on one line (each key shortens with …), so the chart keeps its height */
+.gview__keys { flex-wrap: nowrap; overflow: hidden; }
+.gview__keys > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the asset table fits its column: long names shorten with … instead of pushing Value and Baseline out of view */
+.ev { table-layout: fixed; }
+.ev th, .ev td { overflow: hidden; text-overflow: ellipsis; }
+.ev th:nth-child(2) { width: 26%; } .ev th:nth-child(3), .ev th:nth-child(4) { width: 15%; } .ev th:nth-child(5) { width: 40px; }
+/* the top bar never wraps: chips stay one line, the guard list shortens with … */
+.status :is(.pill, .clock, h1), .status .es-pages > button { white-space: nowrap; }
+.status h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#guards { display: inline-block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; line-height: 24px; }
+#guards::before { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+/* the five KPI tiles share a narrower main column: tighter labels leave the 10-minute score its room */
+@media (max-width: 1600px) {
+  .kpis { gap: 8px; }
+  .kpi { padding: 0 9px; gap: 6px; }
+  .kpi span { letter-spacing: .07em; }
+  .kpi--spark { min-width: 140px; }
+}
+@media (max-width: 1600px) {
+  .gview { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .ev th { letter-spacing: .05em; }
+  .ev th:nth-child(2) { width: 24%; } .ev th:nth-child(3), .ev th:nth-child(4) { width: 17%; } .ev th:nth-child(5) { width: 30px; }
+}
+.legend > * { white-space: nowrap; }
+/* the chart takes the strip's height, never its own drawing's natural height (it overflowed the strip on wide screens) */
+.gview { min-height: 0; }
+.gview > * { min-height: 0; overflow: hidden; }
+.gview__side { overflow: hidden auto; }
+.gview__chart svg { height: 0; }
+/* the map legend wraps to a second line before it is clipped */
+.drawing .panel__h .legend { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; min-width: 0; }

@@ -228,6 +228,34 @@ const flowDraw = () => (g, w, h, t) => {
   });
 };
 
+// ---- Costing: prototype parts per sensor node, ₹ thousand (the deck's costing table). Each range bar grows in, then a
+// marker glides across the range it can cost.
+const COST = [["MachineGuard", 2.5, 4], ["ElectroGuard", 3, 5], ["ProcessGuard", 3, 5], ["AirGuard", 4, 7],
+              ["Vision, on CCTV", 0, 1], ["Vision, edge unit", 12, 15]];
+const costDraw = () => (g, w, h, t) => {
+  const max = 16, left = Math.min(132, w * 0.32), right = 10, top = 6, bottom = 20;
+  const X = v => left + (v / max) * (w - left - right), rowH = (h - top - bottom) / COST.length;
+  const s = reducedMotion() ? 99 : (t - 1) / SPEED;                     // seconds since the chart started
+  g.lineWidth = 1;
+  for (let v = 0; v <= max; v += 4) {
+    g.strokeStyle = INK + ".08)"; g.beginPath(); g.moveTo(X(v), top); g.lineTo(X(v), h - bottom); g.stroke();
+    label(g, `₹${v}k`, X(v), h - 5, 0.4, v === 0 ? "left" : v === max ? "right" : "center");
+  }
+  COST.forEach(([name, lo, hi], i) => {
+    const y = top + rowH * (i + 0.5), k = Math.min(1, Math.max(0, (s - 1.4 - i * 0.18) / 0.9)), e = 1 - (1 - k) ** 3;
+    label(g, name, 0, y + 4, 0.72);
+    const x0 = X(lo), x1 = X(lo + (hi - lo) * e);
+    g.fillStyle = "rgba(255,177,43,.22)"; g.fillRect(x0, y - 4, Math.max(2, x1 - x0), 8);
+    g.fillStyle = "#ffb12b"; g.fillRect(x0, y - 4, 1.5, 8); if (k >= 1) g.fillRect(x1 - 1.5, y - 4, 1.5, 8);
+    if (k < 1) return;
+    const v = lo + (hi - lo) * (0.5 + 0.5 * Math.sin(s * 0.9 + i * 1.3)), xm = X(v);   // the marker, gliding within the range
+    g.fillStyle = "rgba(255,177,43,.25)"; g.beginPath(); g.arc(xm, y, 7, 0, 7); g.fill();
+    g.fillStyle = "#ffd27a"; g.beginPath(); g.arc(xm, y, 3, 0, 7); g.fill();
+    const txt = `₹${lo}–${hi}k`, after = X(hi) + 8 + 50 < w;
+    label(g, txt, after ? X(hi) + 8 : x0 - 8, y + 4, 0.6, after ? "left" : "right");
+  });
+};
+
 const make = factory => function Signal(props) {
   const ref = useRef(null);
   if (!ref.current) ref.current = factory(props);
@@ -261,3 +289,4 @@ export function RiskMatrix({ colors }) {
   );
 }
 export const MessageFlow = make(() => flowDraw());
+export const CostRanges = make(() => costDraw());

@@ -379,6 +379,7 @@ function renderHealth() {
 
 function renderNotice() {
   const n = $("notice"), waited = performance.now() - state.bootAt > 2500;
+  $("demo-btn").textContent = t(state.demo ? "demo_stop" : "demo_start");   // the top-bar button is always there
   if (state.demo) {
     n.hidden = false;
     n.classList.add("is-demo");
