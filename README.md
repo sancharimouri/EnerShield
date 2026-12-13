@@ -246,12 +246,6 @@ The simulator plays a plant tour: one real fault per zone in turn. Click **Injec
 
 </details>
 
-## Where the code comes from
-
-Team Rookiez built an earlier EnerShield prototype before HackOdisha 6.0. This repository ports and condenses parts of
-that code (the Guards, fusion, the simulator, the twin pages) and adds the work done during the hackathon
-(12–13 Dec 2026). Ported results were re-run and match the earlier ones.
-
 ## Credits and licences
 
 <details>
