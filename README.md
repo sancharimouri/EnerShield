@@ -1,9 +1,5 @@
 <div align="center">
 
-<a href="https://enershield-ai.vercel.app/">
-  <img src="docs/readme/hero.gif" alt="EnerShield home page: the logo assembles, then the 3D plant and the headline 'Every factory accident starts as a signal nobody was watching'" width="100%">
-</a>
-
 <h1>EnerShield AI</h1>
 
 <p><b>Five AI Guards, one live digital twin, sensors that check themselves.</b><br>
