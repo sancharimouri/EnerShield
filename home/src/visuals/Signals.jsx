@@ -2,7 +2,7 @@
 // page; shapes follow the real detectors (arc shoulders, envelope-spectrum BPFI peaks, %LEL limits).
 import { useEffect, useRef } from "react";
 
-const INK = "rgba(228,233,233,", FONT = "500 12px Barlow, sans-serif";
+const INK = "rgba(228,233,233,", FONT = "400 10.5px 'Share Tech Mono', ui-monospace, monospace";   // as on the twin page
 const SPEED = 1.7;
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -61,9 +61,6 @@ const arcDraw = color => (g, w, h, t) => {
     } else g.lineTo(x, y);
   }
   g.stroke();
-  label(g, "Healthy current", pad, 18, 0.4);
-  g.fillStyle = color; g.fillRect(pad, h - 22, 14, 3);
-  label(g, "Flat near zero: arcing", pad + 20, h - 16, 0.75);
 };
 
 // ---- MachineGuard: envelope spectrum, inner-race defect peaks growing (BPFI ≈ 162 Hz at 1797 rpm, CWRU)
@@ -143,8 +140,8 @@ const visionDraw = (color, poly) => (g, w, h, t) => {
   const cx = F.x + F.w + (w - F.x - F.w) * 0.22, rows = [["People", String(feet.length), INK + ".95)", -1], ["No helmet", "1", INK + ".95)", 1], ["In danger zone", String(inZone), inZone ? color : INK + ".95)", -2]];
   const ry = k => F.y + F.h * (0.2 + 0.3 * k);
   rows.forEach(([name, val, col], k) => {
-    g.font = "600 38px Saira, sans-serif"; g.fillStyle = col; g.textAlign = "left"; g.fillText(val, cx, ry(k) + 8);
-    label(g, name, cx + 34, ry(k) + 6, 0.75);
+    g.font = "400 34px 'Share Tech Mono', ui-monospace, monospace"; g.fillStyle = col; g.textAlign = "left"; g.fillText(val, cx, ry(k) + 8);
+    label(g, name.toUpperCase(), cx + 34, ry(k) + 4, 0.6);
   });
   // packets: when the line passes a person, a dot carries the result to its counters
   feet.forEach(([x, y], i) => {
@@ -158,17 +155,15 @@ const visionDraw = (color, poly) => (g, w, h, t) => {
       g.globalAlpha = 1 - u * u; g.fillStyle = "rgb(255,177,43)"; g.beginPath(); g.arc(px, py, 3, 0, 7); g.fill(); g.globalAlpha = 1;
     });
   });
-  label(g, "Frame read in memory, then dropped", F.x + F.w / 2, h - 2, 0.55, "center");
-  label(g, "Only counts leave", cx, h - 2, 0.55, "left");
 };
 
 // ---- AirGuard: flammable vapour in % of the lower explosive limit, against 10 % / 25 % alarm lines
 const gasDraw = (warn, crit) => (g, w, h, t) => {
   const pad = 22, top = 14, H = h - pad - top, Y = v => h - pad - (v / 35) * H;
   axis(g, w, h, pad);
-  for (const [v, c, txt] of [[10, warn, "Alarm 10 % LEL"], [25, crit, "Evacuate 25 % LEL"]]) {
+  for (const [v, c] of [[10, warn], [25, crit]]) {
     g.strokeStyle = c; g.globalAlpha = 0.7; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(pad, Y(v)); g.lineTo(w - pad / 2, Y(v)); g.stroke();
-    g.setLineDash([]); g.globalAlpha = 1; label(g, txt, w - pad / 2, Y(v) - 5, 0.7, "right");
+    g.setLineDash([]); g.globalAlpha = 1;
   }
   const run = reducedMotion() ? 1 : (t % 8) / 8, n = Math.floor(run * (w - 1.5 * pad));
   g.lineWidth = 1.8; g.beginPath();
@@ -187,11 +182,9 @@ const pressureDraw = color => (g, w, h, t) => {
   axis(g, w, h, pad);
   g.strokeStyle = color; g.globalAlpha = 0.7; g.setLineDash([4, 4]);
   g.beginPath(); g.moveTo(pad, 24); g.lineTo(w - pad / 2, 24); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-  label(g, "Safety valve set point", w - pad / 2, 18, 0.7, "right");
   const line = (f, alpha) => { g.strokeStyle = INK + alpha + ")"; g.lineWidth = 1.7; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(pad + i, f(i / (w - 1.5 * pad), i)); g.stroke(); };
   line((u, i) => mid + 8 - u * u * (mid - 30) + Math.sin(i * 0.31) * 1.5, ".9");
   line((u, i) => mid + 26 + u * 40 + Math.sin(i * 0.2) * 1.2, ".4");
-  label(g, "Pressure", pad, mid - 2, 0.75); label(g, "Drum water level", pad, mid + 46, 0.45);
 };
 
 // ---- Fusion: 5 x 5 risk matrix (likelihood x zone severity), bands as in enershield/fusion.py

@@ -142,9 +142,13 @@ export class PlantStage {
       this.finish.uniforms.uDim.value += (this.dim - this.finish.uniforms.uDim.value) * 0.12;
       this.composer.render();
       if (this._ready) { this._ready(); this._ready = null; }
+      if (this._snap) { this._snap(this.renderer.domElement.toDataURL("image/jpeg", 0.82)); this._snap = null; }   // read right after drawing, while the frame is still there
     };
     this.raf = requestAnimationFrame(loop);
   }
+
+  // the next frame as a picture: a grid's tiles turn over pieces of it like book pages
+  snap() { return new Promise(r => { this._snap = r; }); }
 
   dispose() {
     cancelAnimationFrame(this.raf);

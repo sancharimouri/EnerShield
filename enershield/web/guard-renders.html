@@ -34,6 +34,16 @@
   .caption p b { color: rgba(255, 210, 122, .9); font-weight: 500; }
   .hint { position: fixed; right: 26px; bottom: 24px; font: 400 12px/1.5 "Share Tech Mono", monospace; text-align: right;
           color: rgba(230, 234, 234, .36); pointer-events: none; }
+  .lock { position: fixed; top: 64px; left: 26px; display: grid; gap: 8px; justify-items: start; }
+  .lock button { font: 600 14px/1 "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+                 color: #ffd27a; background: rgba(255, 186, 64, .08); border: 1px solid rgba(255, 196, 92, .7); padding: 10px 14px; }
+  .lock button[aria-pressed="true"] { color: #15100a; background: #ffb12b; }
+  .lock button.quiet { color: rgba(230, 234, 234, .66); background: none; border-color: rgba(230, 234, 234, .2); }
+  .lock p { margin: 0; font: 400 12px/1.5 "Share Tech Mono", monospace; color: rgba(230, 234, 234, .6); }
+  html:has(body.embed), body.embed { background: transparent; }
+  body.embed :is(header, .lock, .caption, .hint) { display: none; }
+  body.embed #stage canvas { cursor: default; pointer-events: none; }
+  body.mirror #stage { transform: scaleX(-1); }
   .fallback { position: fixed; inset: 0; display: grid; place-items: center; color: rgba(230, 234, 234, .66); }
 </style>
 <script type="importmap">
@@ -42,13 +52,20 @@
 <script type="module" src="guard-renders.js"></script>
 </head>
 <body>
+<script>{ const q = new URLSearchParams(location.search); document.body.classList.toggle("embed", q.has("embed")); document.body.classList.toggle("mirror", q.has("mirror")); }</script>
 <div id="stage" role="img" aria-label="Line-art 3D render of the selected Guard's machine. Drag to turn it."></div>
 <header>
   <h1>EnerShield · Guard renders</h1>
   <nav id="tabs" aria-label="Choose a Guard"></nav>
 </header>
+<div class="lock">
+  <button id="lock-btn" aria-pressed="false">Lock this view</button>
+  <p id="lock-now"></p>
+  <p id="lock-all"></p>
+  <button id="lock-copy" class="quiet">Copy all locked views</button>
+</div>
 <div class="caption"><h2 id="g-name"></h2><p id="g-text"></p></div>
-<div class="hint">drag: turn ±90° · tilt ±45°<br>scroll: zoom · keys 1–5: Guard</div>
+<div class="hint">drag: turn ±90° · tilt ±45°<br>scroll: zoom · keys 1–5: Guard<br>Lock this view: keeps this angle and zoom</div>
 <noscript><div class="fallback">This page needs JavaScript and WebGL.</div></noscript>
 </body>
 </html>

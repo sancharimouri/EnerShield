@@ -14,6 +14,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const { PI, sin, cos } = Math;
+const EMBED_Q = new URLSearchParams(location.search).has("embed");    // known before the renderer is made
 const BG_TOP = new THREE.Color("#22292d"), BG_BOT = new THREE.Color("#181c20");   // bento surface over #15191c
 const GOLD = new THREE.Color("#ffb636");                                           // linear after Color.set
 const SOLID = 1;                                                                   // layer of the depth pass
@@ -88,6 +89,7 @@ function tube(points, r, parent, seg = 64) {
 }
 // floor grid fading out from the centre (each 0.5 m cell edge its own segment, so the fade is per segment)
 function floorGrid(parent, R = 5, step = 0.5, k = 0.16) {
+  if (EMBED_Q) return;                                    // in a home page tile: just the machine, no floor
   const pos = [], col = [];
   const push = (a, b) => {
     for (const p of [a, b]) {
@@ -692,7 +694,7 @@ function visionGuard() {
 const stage = document.getElementById("stage");
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: EMBED_Q, powerPreference: "high-performance" });
 } catch (e) {
   stage.innerHTML = '<div class="fallback">WebGL is not available in this browser.</div>';
   throw e;
@@ -708,12 +710,12 @@ const composite = new ShaderPass({
   uniforms: {
     tDiffuse: { value: null }, tDepth: { value: null },
     texel: { value: new THREE.Vector2() }, px: { value: 1 }, near: { value: camera.near }, far: { value: camera.far },
-    bgTop: { value: BG_TOP }, bgBot: { value: BG_BOT }, gold: { value: GOLD }, fadeFar: { value: 14 },
+    bgTop: { value: BG_TOP }, bgBot: { value: BG_BOT }, gold: { value: GOLD }, fadeFar: { value: 14 }, fill: { value: EMBED_Q ? 0 : 0.012 },
   },
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `
     uniform sampler2D tDiffuse, tDepth; uniform vec2 texel; uniform float px, near, far, fadeFar;
-    uniform vec3 bgTop, bgBot, gold; varying vec2 vUv;
+    uniform vec3 bgTop, bgBot, gold; uniform float fill; varying vec2 vUv;
     float zr(vec2 uv) { return texture2D(tDepth, uv).x; }
     float lin(float z) { return near * far / (far - z * (far - near)); }
     void main() {
@@ -728,7 +730,7 @@ const composite = new ShaderPass({
       float edge = (zmax > 0.99999 && zmin < 0.99999) ? 1.0 : smoothstep(0.006, 0.03, lapLin / dc);
       float obj = step(zc, 0.99999);
       vec3 col = mix(bgBot, bgTop, vUv.y);
-      col += obj * gold * 0.012;                                       // faint solid fill
+      col += obj * gold * fill;                                        // faint solid fill (none in a tile)
       float fade = mix(1.0, 0.42, smoothstep(3.0, fadeFar, dc));      // far lines dimmer: depth reads like a drawing
       col += mix(gold, vec3(1.0, 0.86, 0.62), 0.3 * edge) * edge * fade * 0.92;   // hot core, gold glow
       col += texture2D(tDiffuse, vUv).rgb;
@@ -737,9 +739,15 @@ const composite = new ShaderPass({
 });
 composite.uniforms.tDepth.value = rtD.depthTexture;              // ShaderPass cloned the uniforms: link the real one
 composer.addPass(composite);
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.42, 0.16);
+const bloom = EMBED_Q ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.08, 0.3)   // a tile: glow hugs the lines, no haze
+                      : new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.42, 0.16);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// In a tile: every pixel leaves with alpha 0 and its light in rgb. The page composites premultiplied colour, so the lines
+// add onto the tile's own surface and nothing else is drawn: the tile behind shows through unchanged.
+if (EMBED_Q) composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
+  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 0.0); }" }));
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight, pr = Math.min(Math.max(devicePixelRatio, 1.5), 2);
@@ -760,7 +768,17 @@ controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.7;
 // from straight down (top) to level with the target (horizon) and never goes below the floor.
 const LIMIT_AZ = PI / 2, LIMIT_POLAR = PI / 4, START_POLAR = PI / 4;
 
-const guards = [machineGuard(), electroGuard(), processGuard(), airGuard(), visionGuard()];
+// ?embed (the home page's grid tiles): one Guard, at the view the team locked, no controls, still moving
+const EMBED = new URLSearchParams(location.search).has("embed");
+const VIEWS = {       // locked on this page with "Lock this view", 13 Dec 2026
+  MachineGuard: { az: -0.9046, polar: 1.4746, dist: 7.2 }, ElectroGuard: { az: 0.5115, polar: 1.3812, dist: 10.6 },
+  ProcessGuard: { az: 0.6657, polar: 1.354, dist: 15 }, AirGuard: { az: 0.3894, polar: 1.3619, dist: 9.6 },
+  VisionGuard: { az: -0.7341, polar: 1.5708, dist: 10.2 },
+};
+const MAKERS = [machineGuard, electroGuard, processGuard, airGuard, visionGuard];
+// in a tile the picture is drawn on black and screen-blended by the home page, so the tile's own surface shows through
+if (EMBED) for (const k of ["bgTop", "bgBot"]) composite.uniforms[k].value = composite.uniforms[k].value.clone().multiplyScalar(0);
+const guards = (EMBED ? [MAKERS.find((m) => "#" + m.name.toLowerCase() === location.hash) ?? MAKERS[0]] : MAKERS).map((m) => m());
 for (const gd of guards) { gd.group.visible = false; scene.add(gd.group); }
 let active = null;
 function show(i) {
@@ -773,7 +791,11 @@ function show(i) {
   controls.minPolarAngle = Math.max(0.02, START_POLAR - LIMIT_POLAR); controls.maxPolarAngle = START_POLAR + LIMIT_POLAR;
   controls.minDistance = v.dist * 0.55; controls.maxDistance = v.dist * 1.45;
   composite.uniforms.fadeFar.value = v.dist * 2.6;
+  const lock = EMBED ? VIEWS[active.name] : locks()[active.name];                     // a locked view: start there, and don't let a drag move it
+  if (lock) camera.position.setFromSpherical(new THREE.Spherical(lock.dist, lock.polar, lock.az)).add(v.target);
+  controls.enabled = !lock;
   controls.update();
+  showLock();
   document.getElementById("g-name").textContent = active.name;
   document.getElementById("g-text").innerHTML = active.text;
   tabs.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
@@ -787,6 +809,37 @@ const tabs = guards.map((gd, i) => {
   nav.appendChild(b);
   return b;
 });
+// ---------------- view lock: pick an orientation per Guard, lock it; saved in this browser, copied as JSON for the home page
+const locks = () => JSON.parse(localStorage.getItem("guard-views") || "{}");
+const deg = (r) => (r * 180 / PI).toFixed(1);
+function current() {
+  const sp = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  return { az: +sp.theta.toFixed(4), polar: +sp.phi.toFixed(4), dist: +sp.radius.toFixed(3) };
+}
+function showLock() {
+  const lock = locks()[active.name], c = lock || current();
+  document.getElementById("lock-btn").textContent = lock ? "Unlock view" : "Lock this view";
+  document.getElementById("lock-btn").setAttribute("aria-pressed", String(!!lock));
+  document.getElementById("lock-now").textContent =
+    `${lock ? "LOCKED" : "free"} · turn ${deg(c.az)}° · tilt ${deg(c.polar)}° from top · distance ${c.dist}`;
+  const all = locks();
+  document.getElementById("lock-all").textContent =
+    guards.map((gd) => `${all[gd.name] ? "■" : "□"} ${gd.name}`).join("   ");
+}
+document.getElementById("lock-btn").addEventListener("click", () => {
+  const all = locks();
+  if (all[active.name]) delete all[active.name]; else all[active.name] = current();
+  localStorage.setItem("guard-views", JSON.stringify(all));
+  controls.enabled = !all[active.name];
+  showLock();
+});
+document.getElementById("lock-copy").addEventListener("click", async () => {
+  const txt = JSON.stringify(locks(), null, 1);
+  try { await navigator.clipboard.writeText(txt); document.getElementById("lock-copy").textContent = "Copied"; }
+  catch { prompt("Copy the locked views:", txt); }
+  setTimeout(() => { document.getElementById("lock-copy").textContent = "Copy all locked views"; }, 1500);
+});
+controls.addEventListener("change", () => { if (active && controls.enabled) showLock(); });
 addEventListener("keydown", (e) => { const k = Number(e.key); if (k >= 1 && k <= guards.length) show(k - 1); });
 resize();
 const fromHash = () => Math.max(0, guards.findIndex((gd) => "#" + gd.name.toLowerCase() === location.hash));

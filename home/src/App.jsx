@@ -9,6 +9,7 @@ import MagicBento from "./bits/MagicBento.jsx";
 import CountUp from "./bits/CountUp.jsx";
 import ElectricBorder from "./bits/ElectricBorder.jsx";
 import Intro from "./Intro.jsx";
+import { TrustStory, DesignStory, STORY_RAIL } from "./Stories.jsx";
 import { ArcWave, Spectrum, VisionCounts, GasCurve, PressureTrend, RiskMatrix, MessageFlow } from "./visuals/Signals.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -54,6 +55,8 @@ function Menu({ go }) {
         <ul className="menu__list" id="site-menu">
           <li><a href={SOC}><b>Safety Operations Center</b><span>The live control room: every zone, Guard and alert</span></a></li>
           <li><a href={TWIN}><b>3D live twin</b><span>Walk the plant, watch alarms in place</span></a></li>
+          <li><a href="../editor.html"><b>Layout editor</b><span>Draw a factory over its floor plan</span></a></li>
+          <li><a href="../walk.html"><b>Commissioning walk</b><span>Place machines on the real floor, with a phone</span></a></li>
           <li><a href={`${TWIN}?demo`}><b>Replay the demo</b><span>Labelled made-up events, no broker needed</span></a></li>
           <li><a href={`${TWIN}#video-guide`}><b>Video guide</b><span>EnerShield in a few minutes</span></a></li>
           <li><a href="#team" onClick={jump("team")}><b>Connect with the team</b><span>GitHub, LinkedIn, email</span></a></li>
@@ -86,12 +89,28 @@ const VISUAL = {
 // A bento grid fills the whole screen (below the top bar): the row height is the viewport's, split over `rows`
 const BAR = 0, MARGIN = 0;       // the top bar hides on scroll, so a grid covers the whole page
 const LiveCtx = createContext(false);
-const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+let STAGE = null, LENIS = null, holdT = 0;
+const HOLD_MS = 900;          // when a grid appears the scroll pauses this long, so a quick scroll can't skip past it                // the plant background, for the pictures the grid tiles turn over
 
-// Digits shuffle, then lock left to right, each time a grid comes alive.
-function Scramble({ text }) {
-  const live = useContext(LiveCtx), [s, setS] = useState(text), [tick, setTick] = useState(0), box = useRef(null);
-  useEffect(() => {                                       // hovering the tile shuffles its numbers again
+// Numbers roll up like an odometer, evenly from 0, once their tile has turned over (hovering the tile rolls them again).
+// Each digit is a strip 0-9; the lowest one turns continuously, a higher one turns as the one below passes 9.
+const FLIP_MS = 800, PAIR_MS = 450, COUNT_MS = 1000;
+const FlipCtx = createContext(false);
+const flipAt = el => parseFloat(el?.closest(".magic-bento__cell")?.style.getPropertyValue("--flip")) || 0;
+function digits(tok, k) {
+  const d = tok.includes(".") ? tok.split(".")[1].length : 0, units = Number(tok.replaceAll(",", "")) * 10 ** d * k;
+  const n = [...tok].filter(ch => /\d/.test(ch)).length, pos = [];
+  for (let q = 0; q < n; q++) pos[q] = q ? (Math.floor(units / 10 ** q) % 10) + Math.max(0, pos[q - 1] - 9) : units % 10;   // carry only while the column below turns 9 -> 0
+  let q = n;
+  return [...tok].map((ch, m) => {
+    if (!/\d/.test(ch)) return <Fragment key={m}>{ch}</Fragment>;
+    q--;
+    return <span key={m} className="odo__col"><span className="odo__strip" style={{ transform: `translateY(${-pos[q] * 1.1}em)` }}>{"01234567890".split("").map((c, i) => <span key={i}>{c}</span>)}</span></span>;
+  });
+}
+function Odo({ text }) {
+  const flipping = useContext(FlipCtx), box = useRef(null), [k, setK] = useState(flipping ? 0 : 1), [tick, setTick] = useState(0);
+  useEffect(() => {
     const card = box.current?.closest(".magic-bento__card");
     if (!card) return;
     const f = () => setTick(n => n + 1);
@@ -99,49 +118,82 @@ function Scramble({ text }) {
     return () => card.removeEventListener("mouseenter", f);
   }, []);
   useEffect(() => {
-    if (!live || reduced) { setS(text); return; }
-    const t0 = performance.now(), D = 1000;
-    let raf;
-    const f = now => {
-      const k = Math.min(1, (now - t0) / D), lock = Math.floor(k * text.length);
-      setS([...text].map((ch, i) => (i < lock || !/[0-9]/.test(ch) ? ch : String(Math.floor(Math.random() * 10)))).join(""));
-      if (k < 1) raf = requestAnimationFrame(f); else setS(text);
-    };
-    raf = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(raf);
-  }, [live, text, tick]);
-  return <span ref={box} aria-label={text}>{s}</span>;
+    if (!flipping || reduced) { setK(1); return; }
+    let raf, t0;
+    setK(0);
+    const wait = tick ? 0 : flipAt(box.current) + FLIP_MS;
+    const f = now => { t0 ??= now; const u = Math.min(1, (now - t0) / COUNT_MS); setK(u); if (u < 1) raf = requestAnimationFrame(f); };
+    const to = setTimeout(() => { raf = requestAnimationFrame(f); }, wait);
+    return () => { clearTimeout(to); cancelAnimationFrame(raf); };
+  }, [flipping, text, tick]);
+  return <span ref={box} className="odo" aria-label={text}><span aria-hidden="true">{text.split(/(\d[\d,]*(?:\.\d+)?)/).map((part, n, all) => (n % 2 ? <Fragment key={n}>{digits(part, k)}</Fragment> : n && n === all.length - 1 && part ? <span key={n} className="odo__u">{part}</span> : part))}</span></span>;
 }
 
-function Bento({ rows, glow, items, run }) {
-  const [h, setH] = useState(typeof innerHeight === "number" ? innerHeight : 900);
-  useEffect(() => { const f = () => setH(innerHeight); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+// The guard chapters' grid (from the team's sketch): the chart takes 37 % of the width over both rows; a narrow tall tile over a
+// short one; the 3D render, the widest tile, top right with two small tiles under it.
+// Each guard's grid as the team set it in the layout playground: column widths (%), and where the render sits in its
+// tile (x, y in % of the tile, then scale). Rows are 64 / 36 for all.
+const LAYOUT = {
+  machine:    { cols: [42.9, 19.4, 19.0, 18.7], render: [3.9, 6.8, 1.01] },
+  electrical: { cols: [42.2, 16.2, 18.6, 23.0], render: [3.3, 5.5, 1.14] },
+  process:    { cols: [49.2, 17.7, 18.6, 14.5], render: [-1.3, 6.6, 1.07] },
+  air:        { cols: [37.0, 17.0, 23.0, 23.0], render: [-0.3, 12.4, 1.00] },
+  vision:     { cols: [42.7, 15.7, 18.6, 23.0], render: [2.7, 8.5, 1.00] },
+};
+const guardGrid = id => ({ gridTemplateColumns: LAYOUT[id].cols.map(c => c + "fr").join(" "), gridTemplateRows: "64fr 36fr" });
+
+// Each tile is under a piece of the plant picture; the pieces turn over like book pages (right to left, hinged on their
+// left edge), two at a time, and the tiles are what is underneath.
+function Bento({ rows, glow, items, run, snap, layout }) {
+  const [h, setH] = useState(typeof innerHeight === "number" ? innerHeight : 900), [w, setW] = useState(typeof innerWidth === "number" ? innerWidth : 1400);
+  const root = useRef(null);
+  useEffect(() => { const f = () => { setH(innerHeight); setW(innerWidth); }; addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+  useLayoutEffect(() => {
+    if (!snap) return;
+    [...root.current.querySelectorAll(".magic-bento__cell")].forEach((cell, i) => {
+      cell.style.setProperty("--flip", `${Math.floor(i / 2) * PAIR_MS}ms`);
+      if (snap === "none") return;
+      const r = cell.getBoundingClientRect(), pg = document.createElement("i");
+      pg.className = "page"; pg.setAttribute("aria-hidden", "true");
+      Object.assign(pg.style, { backgroundImage: `url(${snap})`, backgroundSize: `${innerWidth}px ${innerHeight}px`, backgroundPosition: `${-r.left}px ${-r.top}px` });
+      cell.append(pg);
+    });
+  }, [snap, run]);
   const rowHeight = Math.max(110, Math.floor((h - BAR - MARGIN - (rows - 1) * BENTO.gap) / rows));
-  return <MagicBento key={run} {...BENTO} rowHeight={rowHeight} glowColor={glow} items={items} />;
+  const style = layout && w > 900 ? { ...BENTO.style, ...layout, height: `${h}px` } : BENTO.style;
+  return <div ref={root} className="bento-root"><MagicBento key={run} {...BENTO} style={style} intro={false} rowHeight={rowHeight} glowColor={glow} items={items} /></div>;
 }
 
 // One pinned scene per chapter. Scroll progress p (0..1) through the section drives everything:
 // the headline rises in with the pinned view, holds in the lower half, then fades; the grid then fades in over the
 // whole screen (no rise), comes alive, holds for a few scrolls, and fades out. Only the plant behind keeps moving.
-const PH = { textOut: [0.345, 0.45], gridIn: [0.45, 0.51], gridOut: [0.93, 0.985] };   // ~120vh of hold for the grid (section is 390vh)
-function Scene({ id, intro, rows, glow, lv, items }) {
-  const sec = useRef(null), txt = useRef(null), wrap = useRef(null), on = useRef(false), rail = useRef(false);
-  const [run, setRun] = useState(0), [live, setLive] = useState(false);
+// Each state is all or nothing, set by where the section is, never scrubbed by the scroll: the headline and its line show
+// together (one short rise) while the first part of the section is on screen; then the grid is fully there (its tiles
+// turn over) until near the end, then gone at once. Nothing is ever half transparent or half drawn.
+const TEXT_ON = 0.36, GRID_ON = 0.45, GRID_OFF = 0.95;     // fractions of the pinned scroll (section is 390vh)
+function Scene({ id, intro, rows, glow, lv, items, layout }) {
+  const sec = useRef(null), txt = useRef(null), wrap = useRef(null), on = useRef(false);
+  const [run, setRun] = useState(0), [live, setLive] = useState(false), [snap, setSnap] = useState(null);
   useEffect(() => {
     const upd = () => {
       const r = sec.current.getBoundingClientRect(), vh = innerHeight, span = r.height - vh;
       const p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
-      const rollIn = r.top > 0 ? ramp(vh - r.top, 0, vh * 0.5) : 1;       // fades up as the pinned view rolls in
-      const out = ramp(p, ...PH.textOut), gi = ramp(p, ...PH.gridIn), bo = gi * (1 - ramp(p, ...PH.gridOut));
-      txt.current.style.opacity = rollIn * (1 - out);
-      txt.current.style.transform = `translateY(${-28 * out}px)`;
+      txt.current.classList.toggle("is-on", r.top < vh * 0.5 && r.bottom > vh * 0.5 && p < TEXT_ON);
+      const gridOn = p >= GRID_ON && p < GRID_OFF && r.top <= 0;
+      if (gridOn === on.current) return;
+      on.current = gridOn;
       const w = wrap.current.style;
-      w.opacity = bo; w.transform = `scale(${0.985 + 0.015 * gi})`;
-      w.visibility = bo > 0.001 ? "visible" : "hidden"; w.pointerEvents = bo > 0.5 ? "auto" : "none";
-      sec.current.dataset.bo = bo;
-      if (bo > 0.5) { document.body.classList.add("on-bento"); rail.current = true; } else if (rail.current) { document.body.classList.remove("on-bento"); rail.current = false; }
-      if (!on.current && bo > 0.15 && p < 0.93) { on.current = true; setRun(n => n + 1); setLive(true); }
-      else if (on.current && bo < 0.01) { on.current = false; setLive(false); }
+      w.visibility = gridOn ? "visible" : "hidden"; w.opacity = gridOn ? 1 : 0; w.pointerEvents = gridOn ? "auto" : "none";
+      document.body.classList.toggle("on-bento", gridOn);     // hide the chapter rail; dim the plant behind the grid
+      STAGE?.setDim(gridOn ? 0.35 : 0);
+      setLive(gridOn); setSnap(null);
+      if (gridOn) {
+        setRun(n => n + 1);
+        if (LENIS && !document.body.classList.contains("intro-on")) {
+          LENIS.stop(); clearTimeout(holdT); holdT = setTimeout(() => LENIS?.start(), HOLD_MS);
+        }
+        if (reduced || !STAGE) setSnap("none"); else STAGE.snap().then(url => on.current && setSnap(url));
+      }
     };
     addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd);
     upd();
@@ -151,8 +203,8 @@ function Scene({ id, intro, rows, glow, lv, items }) {
     <section className="chapter" id={id} data-key={id} ref={sec}>
       <div className="chapter__pin">
         <div className="chapter__intro" ref={txt}>{intro}</div>
-        <div className={`bento-wrap ${live ? "is-live" : ""}`} ref={wrap} style={lv ? { "--lv": lv } : undefined}>
-          <LiveCtx.Provider value={live}><Bento rows={rows} glow={glow} items={items} run={run} /></LiveCtx.Provider>
+        <div className={`bento-wrap ${layout ? "bento-wrap--guard" : ""} ${live ? "is-live" : ""} ${snap ? "is-flipping" : ""}`} ref={wrap} style={lv ? { "--lv": lv } : undefined}>
+          <LiveCtx.Provider value={live}><FlipCtx.Provider value={!!snap}><Bento rows={rows} glow={glow} items={items} run={run} snap={snap} layout={layout} /></FlipCtx.Provider></LiveCtx.Provider>
         </div>
       </div>
     </section>
@@ -246,59 +298,60 @@ function Cell({ title, children, sub, className = "" }) {
   }, []);
   return (
     <div className={`cell ${className}`} ref={ref}>
-      {title && <h3 className="cell__title">{typeof title === "string" && /\d/.test(title) ? <Scramble text={title} /> : title}</h3>}
+      {title && <h3 className="cell__title">{typeof title === "string" && /\d/.test(title) ? <Odo text={title} /> : title}</h3>}
       {sub && <p className="cell__sub">{sub}</p>}
       {Children.map(children, ch => (isValidElement(ch) && typeof ch.props.className === "string" && ch.props.className.includes("cell__text") ? cloneElement(ch, {}, hlFacts(ch.props.children)) : ch))}
     </div>
   );
 }
 
-function SensorCell({ s }) {
+const nice = h => h.replaceAll("_", " ").replace(/^./, m => m.toUpperCase());
+const INKC = "rgba(228,233,233,.85)";
+const LEGEND_COLOUR = c => ({ level: LEVEL[c.level], ink: INKC, dim: "rgba(228,233,233,.4)", amber: "#ffb12b", ...LEVEL });
+// The line-art 3D render of the guard's machine, at the view the team locked (some mirrored), loaded while the grid is on screen.
+const MIRROR = new Set(["electrical", "process", "air"]);
+function GuardRender({ c }) {
+  const live = useContext(LiveCtx);
   return (
-    <Cell className="cell--sensor" title={s.name} sub={s.part}>
-      {s.spec && <p className="spec"><Scramble text={s.spec} /></p>}
-      <p className="cell__text">{s.does}</p>
+    <div className="render3d" style={{ transform: `translate(${LAYOUT[c.id].render[0]}%, ${LAYOUT[c.id].render[1]}%) scale(${LAYOUT[c.id].render[2]})` }}>
+      {live && <iframe src={`../guard-renders.html?embed${MIRROR.has(c.id) ? "&mirror" : ""}#${c.guard.toLowerCase()}`}
+                       title={`${c.guard}: line drawing of the machine it watches`} tabIndex={-1} loading="eager" />}
+    </div>
+  );
+}
+// Every guard tile is built the same way, like a panel on the twin page: a header, one value, one caption.
+function Tile({ label, meta, className = "", children }) {
+  return (
+    <Cell className={`t ${className}`}>
+      <header className="t__h">{label}{meta && <i>{meta}</i>}</header>
+      {children}
     </Cell>
   );
 }
-
-// "A; B; C." or "A. B." becomes a numbered list, so a wide tile reads as steps instead of a paragraph
-function Steps({ text }) {
-  const parts = text.split(/;\s*|\.\s+(?=[A-Z])/).map(x => x.trim().replace(/\.$/, "")).filter(Boolean);
-  if (parts.length < 2) return <p className="cell__text">{text}</p>;
-  return <ol className="steps">{parts.map((x, i) => <li key={i}><b>{String(i + 1).padStart(2, "0")}</b><span>{x.charAt(0).toUpperCase() + x.slice(1)}</span></li>)}</ol>;
-}
-const nice = h => h.replaceAll("_", " ").replace(/^./, m => m.toUpperCase());
-const RENDER = Object.fromEntries(Object.entries(import.meta.glob("./assets/guards/*.webp", { eager: true, import: "default" }))
-  .map(([k, v]) => [k.split("/").pop().replace(".webp", ""), v]));
+const SOURCE = { electrical: "electroguard", machine: "machineguard", vision: "ppe_detector", air: "airguard", process: "processguard" };
 function chapterItems(c) {
-  const lvName = LEVEL_NAME[c.level];
-  // 6 columns x 3 rows = 18 cells exactly: a wide chart (3 columns), a tall result with "how it is judged" under it, and square tiles
+  const col = LEGEND_COLOUR(c), first = t => t.split(/;\s*|\.\s+(?=[A-Z])/)[0].replace(/\.$/, "") + ".";
   return [
-    { colSpan: 3, rowSpan: 3, content: (
-      <Cell className={`cell--hero ${["arc", "gas"].includes(c.hero.visual) ? "cell--hero-sm" : ""} ${c.hero.visual === "vision" ? "cell--hero-md" : ""} ${c.hero.visual === "arc" ? "cell--hero-narrow" : ""}`} title={c.hero.title}>
+    { rowSpan: 2, content: (
+      <Tile label="Signal" meta="Illustration" className="t--graph">
+        <h3 className="t__title">{c.hero.title}</h3>
         <div className="cell__visual">{VISUAL[c.hero.visual](c)}</div>
-        <p className="cell__text">{c.hero.text}</p>
-      </Cell>) },
-    { content: <SensorCell s={c.sensors[0]} /> },
-    { content: <SensorCell s={c.sensors[1]} /> },
-    c.result
-      ? { rowSpan: 3, content: (
-          <Cell className="cell--result" sub="Measured result">
-            <p className="figure"><Scramble text={`${c.result.value}${c.result.suffix}`} /></p>
-            <p className="cell__text cell__text--strong">{c.result.label}</p>
-            <p className="cell__text">{c.result.more}</p>
-            <div className="cell__how"><p className="cell__sub">How it is judged</p><h4 className="cell__title">{c.how.name}</h4><Steps text={c.how.text} /></div>
-          </Cell>) }
-      : { rowSpan: 3, content: (
-          <Cell className="cell--status" title="Not built yet">
-            <p className="cell__text">This guard is planned for the next build step. The sensors and test datasets are chosen; there are no results to show, so we don't show any.</p>
-            <div className="cell__how"><p className="cell__sub">How it is judged</p><h4 className="cell__title">{c.how.name}</h4><Steps text={c.how.text} /></div>
-          </Cell>) },
-    { content: <SensorCell s={c.sensors[2]} /> },
-    { content: <Cell className="cell--render" sub={`${c.guard} kit`}><div className="holo" style={{ "--src": `url(${RENDER[c.id]})` }}><img src={RENDER[c.id]} alt={`${c.guard} sensor kit (concept render)`} loading="lazy" /></div></Cell> },
-    { content: <Cell className="cell--big" sub="Hazard it names" title={nice(c.hazard)}><p className="cell__text">Sent to the fusion engine with its evidence.</p></Cell> },
-    { content: <Cell className="cell--big cell--level" sub="Zone shown as" title={lvName}><p className="cell__text">The colour the twin shows for this zone (illustration).</p></Cell> },
+        <ul className="legend">{c.hero.legend.map(([k, name]) => <li key={name}><i className={k === "dash" ? "dash" : ""} style={k === "dash" ? undefined : { background: col[k] }} />{name}</li>)}</ul>
+        <div className="t__stat"><b className="stat"><Odo text={c.hero.stat.value} /></b><p className="t__cap">{c.hero.stat.label}</p></div>
+      </Tile>) },
+    { content: (
+      <Tile label="Measured" className="t--result">
+        <p className="figure"><Odo text={`${c.result.value}${c.result.suffix}`} /></p>
+        <p className="t__cap">{c.result.label}</p>
+        <p className="t__src">results/{SOURCE[c.id]}.json</p>
+      </Tile>) },
+    { colSpan: 2, content: <Tile label={c.guard} meta="Machine model" className="t--render"><GuardRender c={c} /></Tile> },
+    { content: (
+      <Tile label="Reads" className="t--reads">
+        <ul className="reads">{c.sensors.map(x => <li key={x.name}><b><Odo text={x.spec} /></b><span>{x.name}</span></li>)}</ul>
+      </Tile>) },
+    { content: <Tile label="Hazard named" className="t--fact"><p className="t__v">{nice(c.hazard)}</p><p className="t__cap">Sent to the fusion engine with its evidence.</p></Tile> },
+    { content: <Tile label="Judged by" className="t--fact"><p className="t__v">{c.how.name}</p><p className="t__cap">{first(c.how.text)}</p></Tile> },
   ];
 }
 
@@ -340,12 +393,16 @@ function Statement({ text, as: Tag = "h2", className = "" }) {
 
 function Lede({ children }) {
   const [ref, on] = useInView(false);
-  return <p ref={ref} className={`lede fade-up ${on ? "is-in" : ""}`}>{hl(children, NAMES)}</p>;
+  // each word leans slightly on its own (like the titles' words), so the lines still wrap as plain text
+  const lean = x => typeof x !== "string" ? <b className="hl sl" key={x.key}>{x.props.children}</b>
+    : x.split(/(\s+)/).map((w, i) => /^\s*$/.test(w) ? w : <span className="sl" key={i}>{w}</span>);
+  const parts = hl(children, NAMES);
+  return <p ref={ref} className={`lede fade-up ${on ? "is-in" : ""}`}>{Array.isArray(parts) ? parts.map((x, i) => <Fragment key={i}>{lean(x)}</Fragment>) : lean(parts)}</p>;
 }
 
 function Chapter({ c }) {
   return (
-    <Scene id={c.id} rows={3} glow={LEVEL[c.level]} lv={LEVEL[c.level]} items={chapterItems(c)} intro={<>
+    <Scene id={c.id} rows={2} glow={LEVEL[c.level]} lv={LEVEL[c.level]} items={chapterItems(c)} layout={guardGrid(c.id)} intro={<>
       <p className="where">
         <i style={{ background: LEVEL[c.level] }} aria-hidden="true" />
         {c.place}, watched by {c.guard}
@@ -353,7 +410,6 @@ function Chapter({ c }) {
       </p>
       <Statement text={c.statement} />
       <Lede>{c.lede}</Lede>
-      <p className="illus">Illustration: {c.place.toLowerCase()} shown at {LEVEL_NAME[c.level].toLowerCase()} level.</p>
     </>} />
   );
 }
@@ -362,28 +418,48 @@ const SWATCHES = [["Normal", "#8e969a"], ["Advisory", LEVEL.advisory], ["Warning
 
 export default function App() {
   const host = useRef(null), main = useRef(null), stageRef = useRef(null), lenisRef = useRef(null);
+  // each subtitle is as wide as its title's longest line, or the buttons under it if wider, and never under 24em
+  // (a short title would squeeze it). Layout positions: the letters' animations don't move them.
+  useEffect(() => {
+    const line = t => {                                     // words are placed per line box (.ln) or in the title itself
+      const rows = new Map();
+      for (const w of t.querySelectorAll(".w")) {
+        const r = rows.get(w.offsetParent) ?? [1e9, -1e9];
+        rows.set(w.offsetParent, [Math.min(r[0], w.offsetLeft), Math.max(r[1], w.offsetLeft + w.offsetWidth)]);
+      }
+      return Math.max(0, ...[...rows.values()].map(([a, b]) => b - a));
+    };
+    const fit = () => document.querySelectorAll(".lede").forEach(l => {
+      const t = l.parentElement.querySelector(".statement"); if (!t) return;
+      const buttons = l.parentElement.querySelector(".actions");
+      const floor = 24 * parseFloat(getComputedStyle(l).fontSize);
+      l.style.width = Math.max(line(t), buttons ? Math.max(...[...buttons.children].map(c => c.offsetLeft + c.offsetWidth)) - buttons.children[0].offsetLeft : 0, floor) + "px";
+    });
+    fit(); document.fonts?.ready.then(fit); addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, []);
   const [active, setActive] = useState(-1);
   const ready = useRef(null);
   if (!ready.current) { let r; ready.current = { p: new Promise(x => { r = x; }) }; ready.current.resolve = r; }
   const rail = [{ id: "top", name: "Start" }, ...CHAPTERS.map(c => ({ id: c.id, name: c.guard })),
-                { id: "fusion", name: "Fusion" }, { id: "sim-to-real", name: "Sim to real" }, { id: "see-it", name: "Live twin" }];
+                { id: "fusion", name: "Fusion" }, { id: "sim-to-real", name: "Sim to real" }, { id: "see-it", name: "Live twin" }, ...STORY_RAIL];
 
   useEffect(() => {
     const stage = new PlantStage(host.current, plant, { reduced });
-    stageRef.current = stage;
+    stageRef.current = stage; STAGE = stage;
     stage.start();
     stage.ready.then(ready.current.resolve);
     let lenis = null;
     const tick = t => lenis.raf(t * 1000);
     if (!reduced) {
       lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
-      lenisRef.current = lenis;
+      lenisRef.current = lenis; LENIS = lenis;
       if (document.body.classList.contains("intro-on")) lenis.stop();   // the opening sequence starts it again
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
     }
-    return () => { stage.dispose(); gsap.ticker.remove(tick); lenis?.destroy(); lenisRef.current = null; };
+    return () => { stage.dispose(); gsap.ticker.remove(tick); lenis?.destroy(); lenisRef.current = null; LENIS = null; };
   }, []);
 
   // camera track: one key per section, measured from the laid-out page
@@ -397,6 +473,9 @@ export default function App() {
       fusion: { cam: { overview: true, az: -0.15, el: 1.05, dist: 1.5 }, story: { levels, alerts } },
       "sim-to-real": { cam: { overview: true, az: 0.95, el: 0.3, dist: 1.35 }, story: null },
       "see-it": { cam: { overview: true, az: -0.5, el: 0.55, dist: 1.6 }, story: null },
+      trust: { cam: { zone: "assembly-line", focus: "motor-1", az: -0.35, el: 0.42, dist: 4.2 }, story: null },
+      design: { cam: { overview: true, az: 0, el: 1.35, dist: 1.5 }, story: null },
+      team: { cam: { overview: true, az: -0.5, el: 0.55, dist: 1.6 }, story: null },
       ...Object.fromEntries(CHAPTERS.map(c => [c.id, { cam: { zone: c.zone, focus: c.focus, ...c.camera },
         story: { zone: c.zone, level: c.level, asset: c.focus, hazard: c.hazard } }])),
     };
@@ -411,13 +490,9 @@ export default function App() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(main.current);
-    // dim the scene while a bento grid is over it, and track the active chapter for the rail
+    // track the active chapter for the rail (each grid dims the scene and hides the rail itself, see Scene)
     const onScroll = () => {
       const vh = innerHeight;
-      let dim = 0;
-      for (const s of main.current.querySelectorAll(".chapter[data-bo]")) dim = Math.max(dim, +s.dataset.bo);
-      stageRef.current?.setDim(dim * 0.35);
-      document.body.classList.toggle("on-bento", dim > 0.5);
       const secs = [...main.current.querySelectorAll("section[id]")];
       setActive(secs.findLastIndex(s => s.getBoundingClientRect().top < vh * 0.5));
     };
@@ -467,8 +542,10 @@ export default function App() {
             <Lede>{HERO.lede}</Lede>
             <div className="actions">
               <button className="btn btn--solid" onClick={() => go(CHAPTERS[0].id)}>Walk through the plant <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
-              <a className="btn" href={SOC}>Open the SOC <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="9"/><path d="M5 14h6M4.5 9l2-2.5 2 1.5 3-3.5"/></svg></a>
-              <a className="btn btn--quiet" href={TWIN}>Open the 3D twin</a>
+              <span className="split">
+                <a href={SOC} aria-label="Open the SOC">SOC <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="9"/><path d="M5 14h6M4.5 9l2-2.5 2 1.5 3-3.5"/></svg></a>
+                <a href={TWIN}>3D twin <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5zM2 5l6 3.5L14 5M8 8.5v6"/></svg></a>
+              </span>
             </div>
           </div>
           <p className="scroll-hint" aria-hidden="true">Scroll to walk the plant</p>
@@ -510,17 +587,17 @@ export default function App() {
           items={[
             { colSpan: 4, content: <Cell className="cell--flow" title="One message format, end to end"><div className="cell__visual cell__visual--flow"><MessageFlow /></div></Cell> },
             { content: <Cell className="cell--big" sub="One message bus" title="MQTT"><p className="cell__text">Every sensor, guard and alert is a message on one broker.</p></Cell> },
-            { content: <Cell className="cell--big cell--accent" sub="One family of hazards each" title={<><Scramble text="5" /> guards</>}><p className="cell__text">Electrical, machine, vision, air, process.</p></Cell> },
+            { content: <Cell className="cell--big cell--accent" sub="One family of hazards each" title={<><Odo text="5" /> guards</>}><p className="cell__text">Electrical, machine, vision, air, process.</p></Cell> },
             { colSpan: 2, rowSpan: 2, content: (
               <Cell title="Real recordings, replayed">
                 <ul className="chips">{SIM.datasets.map(d => <li key={d}>{d}</li>)}</ul>
                 <p className="cell__text">Every result on this page was measured on data the guard never saw while it was being built.</p>
               </Cell>) },
-            { rowSpan: 2, content: <Cell className="cell--big cell--accent" sub="ESP32-S3 sensor node" title={<Scramble text="₹600 to ₹900" />}><p className="cell__text">Vibration, current and leakage sensing for one machine, before the industrial upgrade.</p></Cell> },
+            { rowSpan: 2, content: <Cell className="cell--big cell--accent" sub="ESP32-S3 sensor node" title={<Odo text="₹600 to ₹900" />}><p className="cell__text">Vibration, current and leakage sensing for one machine, before the industrial upgrade.</p></Cell> },
             { rowSpan: 2, content: <Cell className="cell--big" sub="No cloud, no GPU" title="Runs on a laptop"><p className="cell__text">Guards, fusion and the twin run on the plant's own network.</p></Cell> },
             { content: <Cell className="cell--big" sub="Plant twin" title="SOC and 3D"><p className="cell__text">A Safety Operations Center and an explorable 3D plant, fed by the same messages. <a className="cell__link" href={SOC}>Open the SOC →</a></p></Cell> },
             { content: <Cell className="cell--big" sub="Two languages" title="EN · हिंदी"><p className="cell__text">Alerts and the twin speak English and Hindi.</p></Cell> },
-            { content: <Cell className="cell--big cell--accent" sub="Replayed as sensors" title={<><Scramble text={String(SIM.datasets.length)} /> datasets</>}><p className="cell__text">Real bearings, power, falls and PPE.</p></Cell> },
+            { content: <Cell className="cell--big cell--accent" sub="Replayed as sensors" title={<><Odo text={String(SIM.datasets.length)} /> datasets</>}><p className="cell__text">Real bearings, power, falls and PPE.</p></Cell> },
             { content: <Cell className="cell--big" sub="One shared contract" title="1 format"><p className="cell__text">Topics and messages are defined once and shared by every component.</p></Cell> },
           ]} />
 
@@ -532,7 +609,11 @@ export default function App() {
             <a className="btn" href={TWIN}>Open the 3D twin</a>
             <a className="btn btn--quiet" href={`${TWIN}?demo`}>Replay the demo</a>
           </div>
-          <div className="team" id="team">
+        </section>
+        <TrustStory />
+        <DesignStory />
+        <section className="cta cta--team" id="team">
+          <div className="team">
             <h2 className="team__h">Connect with Team Rookiez</h2>
             <ul className="team__people">
               {MEMBERS.map(m => (
