@@ -8,8 +8,8 @@ EnerShield AI by Team Rookiez, 12–13 December 2026. What we built for each tra
 | **Cyberwave** | Every machine and camera in the plant is a Cyberwave digital twin; every zone alert from the live site is raised on its machine's twin | [`enershield/cyberwave_bridge.py`](enershield/cyberwave_bridge.py) · live environment "EnerShield: Demo MSME plant" (9 twins) | ✅ done | pending |
 | **Prune** | All incident-report AI calls go through Prune; each draft keeps Prune's signed receipt (model that answered, cost, cache hit) | [`enershield/report.py`](enershield/report.py) · receipt `a2d1dd47-36c1-4149-ac6b-feec24787536` (verifiable at withprune.com/verify) | ✅ done | pending |
 | **Featherless** | The Hindi version of every report draft, written by an open model (google/gemma-4-31B-it) served by Featherless | [`enershield/report.py`](enershield/report.py) | ✅ done | pending |
-| **ArgosX: Most Secured Build** | Security headers, no keys in the browser or in git, open-demo visitors refused server-side for saves and sensor retirement | site hardening | ⏳ scan not run yet | — |
-| **Livefolio** | Project page | — | ⏳ not posted yet | — |
+| **ArgosX: Most Secured Build** | Security headers (CSP with hashed inline scripts and more), no keys in the browser or in git, open-demo visitors refused server-side for saves and sensor retirement | CSP with hashed inline scripts, nosniff, frame and referrer policies, live on the site · Pro scan of https://enershield-ai.vercel.app entered on the [event leaderboard](https://getargosx.com/events/hackodisha-6) | ✅ scanned (13 Dec) | report in ArgosX review |
+| **Livefolio** | EnerShield AI added as a featured project (live site, code, video, tech stack) | Livefolio portfolio | ✅ project added | pending |
 
 ## Notes
 
